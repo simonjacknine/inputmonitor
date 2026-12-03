@@ -1,0 +1,963 @@
+local addonName, addon = ...
+local L = addon.L
+local SAMPLE_INTERVAL = 0.025
+local STICK_THRESHOLD = 0.25
+local MAX_SCROLL_TEXTS = 36
+local SCROLL_DISTANCE = 96
+local DEFAULT_TRANSPARENCY = 30
+local DEFAULT_SCROLL_TEXT_COLOR = "FFFFFFFF"
+local DEFAULT_SCROLL_BACKGROUND_COLOR = "FF090E16"
+local DEFAULT_DIRECTION = "up"
+local DEFAULT_FADE = 1
+local MIN_FADE, MAX_FADE = 0.3, 3
+local LANES = { 0, -1, 1, -2, 2 }
+local HOLD_DELAY = 0.3
+local WOBBLE_SPEED = 7 * 2 * math.pi
+
+local mouseLabels = {
+    LeftButton = L.mouseLeft,
+    RightButton = L.mouseRight,
+    MiddleButton = L.mouseMiddle,
+}
+local keyLabels = {
+    LSHIFT = "Shift L", RSHIFT = "Shift R", SHIFT = "Shift",
+    LCTRL = "Ctrl L", RCTRL = "Ctrl R", CTRL = "Ctrl",
+    LALT = "Alt L", RALT = "Alt R",
+    SPACE = L.space, ESCAPE = "Esc", BACKSPACE = L.backspace,
+    UP = L.up, DOWN = L.down, LEFT = L.left, RIGHT = L.right,
+}
+local modifiers = {
+    LSHIFT = true, RSHIFT = true, SHIFT = true,
+    LCTRL = true, RCTRL = true, CTRL = true,
+    LALT = true, RALT = true, ALT = true,
+    LMETA = true, RMETA = true, META = true,
+}
+local modifierReaders = {
+    LSHIFT = IsLeftShiftKeyDown, RSHIFT = IsRightShiftKeyDown, SHIFT = IsShiftKeyDown,
+    LCTRL = IsLeftControlKeyDown, RCTRL = IsRightControlKeyDown, CTRL = IsControlKeyDown,
+    LALT = IsLeftAltKeyDown, RALT = IsRightAltKeyDown, ALT = IsAltKeyDown,
+    LMETA = IsLeftMetaKeyDown, RMETA = IsRightMetaKeyDown, META = IsMetaKeyDown,
+}
+local comboModifiers = {
+    LCTRL = { 1, L.ctrl:upper() }, RCTRL = { 1, L.ctrl:upper() }, CTRL = { 1, L.ctrl:upper() },
+    LSHIFT = { 2, L.shift }, RSHIFT = { 2, L.shift }, SHIFT = { 2, L.shift },
+    LALT = { 3, "Alt" }, RALT = { 3, "AltGr" }, ALT = { 3, "Alt" },
+    LMETA = { 4, "Win" }, RMETA = { 4, "Win" }, META = { 4, "Win" },
+}
+local cursorAliases = {
+    fest = "fixed", untenrechts = "bottomright", untenlinks = "bottomleft",
+    obenrechts = "topright", obenlinks = "topleft",
+}
+local directionOrder = { "up", "down", "left", "right" }
+local directions = {
+    up = { label = L.up, x = 0, y = 1 },
+    down = { label = L.down, x = 0, y = -1 },
+    left = { label = L.left, x = -1, y = 0 },
+    right = { label = L.right, x = 1, y = 0 },
+}
+local layoutOrder = { "auto", "us", "fr", "de", "es" }
+local layouts = { auto = { label = L.auto }, us = { label = "US · QWERTY" }, fr = { label = "FR · AZERTY" },
+    de = { label = "DE · QWERTZ" }, es = { label = "ES · QWERTY" } }
+for _, id in ipairs(addon.CountryKeyboardOrder) do
+    layouts[id] = addon.CountryKeyboards[id]
+    layoutOrder[#layoutOrder + 1] = id
+end
+local styleOrder = { "auto", "xbox", "playstation" }
+local styles = { auto = { label = L.auto }, xbox = { label = "Xbox" }, playstation = { label = "PlayStation" } }
+local graphicOrder = { "auto", "xbox", "playstation", "diagram" }
+local graphics = { auto = { label = L.auto }, xbox = styles.xbox, playstation = styles.playstation,
+    diagram = { label = L.controllerDiagram } }
+local effectOptions = { keyboard = "keyboardEffect", mouse = "mouseEffect" }
+local padEffectOptions = { xbox = "controllerEffect", playstation = "playstationEffect" }
+local deviceColors = {
+    keyboard = { 1, 0.88, 0.52 },
+    mouse = { 0.55, 0.85, 1 },
+    controller = { 0.73, 1, 0.70 },
+}
+
+local keyboard, mouse, controller, padSample = {}, {}, {}, {}
+local trackedInputs = { keyboard = keyboard, mouse = mouse, controller = controller }
+local deviceOptions = { keyboard = "showKeyboard", mouse = "showMouse", controller = "showController" }
+local diagramOptions = { keyboard = "showKeyboardDiagram", mouse = "showMouseDiagram", controller = "showControllerDiagram" }
+local anchorOptions = { keyboard = "keyboardAnchor", mouse = "mouseAnchor", controller = "controllerAnchor", text = "scrollAnchor" }
+local heldInputs = { keyboard = {}, mouse = {}, controller = {} }
+local openChord
+local activeTexts, freeTexts = {}, {}
+local db, overlay, scrollLayer, category, board, positions
+local displayFrames = {}
+local settings = {}
+local optionPages = {}
+local lane = 0
+local detectedStyle, lastPadName, lastPadLabels = "xbox"
+local scrollFontColor, scrollBackgroundColor
+
+local function normalizeColor(value, default)
+    if type(value) == "string" and #value == 8 and value:match("^%x+$") then return value:upper() end
+    return default
+end
+
+local function applyScrollStyle(entry)
+    if scrollFontColor then
+        entry.font:SetTextColor(scrollFontColor:GetRGB())
+    else
+        entry.font:SetTextColor(unpack(deviceColors[entry.device]))
+    end
+    local r, g, b = scrollBackgroundColor:GetRGB()
+    entry.backdrop:SetColorTexture(r, g, b, 1 - db.scrollBackgroundTransparency / 100)
+end
+
+local function refreshScrollStyle()
+    scrollFontColor = db.useCustomScrollColor and CreateColorFromHexString(db.scrollTextColor) or nil
+    scrollBackgroundColor = CreateColorFromHexString(db.scrollBackgroundColor)
+    for _, entry in ipairs(activeTexts) do applyScrollStyle(entry) end
+    for _, inputs in pairs(heldInputs) do
+        for _, input in pairs(inputs) do
+            if input.preview then applyScrollStyle(input.preview) end
+        end
+    end
+end
+
+local function recycleText(entry)
+    entry.font:Hide()
+    entry.backdrop:Hide()
+    entry.sources, entry.pendingHold = nil, nil
+    freeTexts[#freeTexts + 1] = entry
+end
+
+local function releaseText(index)
+    recycleText(table.remove(activeTexts, index))
+end
+
+local function positionText(entry, x, y, alpha)
+    entry.font:ClearAllPoints()
+    entry.font:SetPoint("CENTER", scrollLayer, "CENTER", x, y)
+    entry.font:SetAlpha(alpha)
+    entry.backdrop:SetAlpha(alpha)
+end
+
+local function acquireText(device, label)
+    local entry = table.remove(freeTexts)
+    if not entry then
+        local font = scrollLayer:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+        local backdrop = scrollLayer:CreateTexture(nil, "BACKGROUND")
+        backdrop:SetPoint("TOPLEFT", font, "TOPLEFT", -7, 3)
+        backdrop:SetPoint("BOTTOMRIGHT", font, "BOTTOMRIGHT", 7, -3)
+        entry = { font = font, backdrop = backdrop }
+    end
+    local direction = directions[db.direction]
+    local vertical = direction.x == 0
+    -- Alternate lanes so simultaneous inputs have room to separate.
+    local offset = LANES[lane + 1]
+    lane = (lane + 1) % #LANES
+    entry.x, entry.y = vertical and offset * 48 or 0, vertical and 0 or offset * 17
+    entry.dx, entry.dy = direction.x * SCROLL_DISTANCE, direction.y * SCROLL_DISTANCE
+    entry.device = device
+    entry.font:SetText(label)
+    applyScrollStyle(entry)
+    positionText(entry, entry.x, entry.y, 1)
+    entry.font:Show()
+    entry.backdrop:Show()
+    return entry
+end
+
+local function scrollText(device, label, sources, pendingHold)
+    if not scrollLayer:IsVisible() then return end
+    if #activeTexts >= MAX_SCROLL_TEXTS then releaseText(1) end
+    local entry = acquireText(device, label)
+    entry.started, entry.duration = GetTime(), db.fadeDuration
+    entry.sources, entry.pendingHold = sources, pendingHold
+    activeTexts[#activeTexts + 1] = entry
+end
+
+local function updateScroll(now, focused)
+    for i = #activeTexts, 1, -1 do
+        local entry = activeTexts[i]
+        local progress = (now - entry.started) / entry.duration
+        if progress >= 1 or (focused and entry.device == "keyboard") then
+            releaseText(i)
+        else
+            positionText(entry, entry.x + entry.dx * progress, entry.y + entry.dy * progress, 1 - progress)
+        end
+    end
+end
+
+local function clearInputs(inputs)
+    for id in pairs(inputs) do
+        inputs[id] = nil
+    end
+end
+
+local function mouseLabel(button)
+    return mouseLabels[button] or button:gsub("^[Bb][Uu][Tt][Tt][Oo][Nn](%d+)$", L.button .. " %1")
+end
+
+local function chordOrder(a, b)
+    if a.rank ~= b.rank then return a.rank < b.rank end
+    return a.label < b.label
+end
+
+local function clearHeldInputs(device)
+    for source, inputs in pairs(heldInputs) do
+        if not device or source == device then
+            for _, input in pairs(inputs) do
+                if input.preview then recycleText(input.preview) end
+            end
+            clearInputs(inputs)
+        end
+    end
+    openChord = nil
+end
+
+local function trackInput(device, id, label)
+    local modifier = device == "keyboard" and comboModifiers[id]
+    local rank = device == "keyboard" and 5 or device == "mouse" and 6 or 7
+    local comboLabel = device == "controller" and (board:GetLabel(device, id) or label) or label
+    local entry = {
+        device = device, label = modifier and modifier[2] or comboLabel,
+        rank = modifier and modifier[1] or rank, started = GetTime(), singleLabel = label,
+    }
+    heldInputs[device][id] = entry
+    if not db.combinations then
+        entry.shownOnPress = true
+        scrollText(device, label, nil, entry)
+        return
+    end
+
+    local members = {}
+    for _, inputs in pairs(heldInputs) do
+        for _, input in pairs(inputs) do members[#members + 1] = input end
+    end
+    if #members < 2 then return end
+
+    -- The next release consumes this snapshot. Still-held keys can then
+    -- participate in another chord when a new key is pressed.
+    openChord = members
+    for _, input in ipairs(members) do input.combined = true end
+end
+
+local function emitChord(members)
+    table.sort(members, chordOrder)
+    local labels, sources = {}, {}
+    for _, member in ipairs(members) do
+        sources[member.device] = true
+        labels[#labels + 1] = member.label
+    end
+    scrollText(members[1].device, table.concat(labels, " + "), sources)
+end
+
+local function releaseInput(device, id)
+    board:Release(device, id)
+    local input = heldInputs[device][id]
+    if not input then return end
+    heldInputs[device][id] = nil
+    if input.preview then recycleText(input.preview) end
+    if openChord then
+        local members = openChord
+        openChord = nil
+        emitChord(members)
+    elseif not input.combined and (not input.shownOnPress or input.preview) then
+        scrollText(device, input.singleLabel)
+    end
+end
+
+local function updateHeld(now, focused)
+    for device, inputs in pairs(heldInputs) do
+        if not focused or device ~= "keyboard" then
+            for _, input in pairs(inputs) do
+                local heldFor = now - input.started
+                if heldFor >= HOLD_DELAY then
+                    if not input.preview then
+                        for i = #activeTexts, 1, -1 do
+                            if activeTexts[i].pendingHold == input then
+                                releaseText(i)
+                                break
+                            end
+                        end
+                        input.preview = acquireText(device, input.singleLabel)
+                    end
+                    local entry = input.preview
+                    local phase = (heldFor - HOLD_DELAY) * WOBBLE_SPEED
+                    positionText(entry, entry.x + 4 * math.sin(phase), entry.y + 1.5 * math.sin(phase * 2), 1)
+                end
+            end
+        end
+    end
+end
+
+local function displayInput(device, id, label, momentary)
+    if not overlay:IsVisible() then return end
+    if db.showDeviceOverlay and db[diagramOptions[device]] then board:Press(device, id, momentary) end
+    if not db.showScrollingText then return end
+    local analog = device == "controller" and id:find("Stick", 1, true)
+    if not momentary and not analog then
+        trackInput(device, id, label)
+    else
+        scrollText(device, label)
+    end
+end
+
+local function controllerAppearance()
+    local style = db.controllerStyle == "auto" and detectedStyle or db.controllerStyle
+    if db.controllerGraphic == "xbox" or db.controllerGraphic == "playstation" then style = db.controllerGraphic end
+    return style, db.controllerGraphic ~= "diagram"
+end
+
+local function applyControllerStyle()
+    local style, graphic = controllerAppearance()
+    if style == board.controllerStyle and graphic == board.controllerGraphic then return end
+    board.controllerStyle, board.controllerGraphic = style, graphic
+    board:Select("controller", style, graphic)
+    board:SetEffect("controller", db[padEffectOptions[style]])
+    for id in pairs(controller) do board:Press("controller", id) end
+end
+
+local function setControllerStyle(style)
+    db.controllerStyle = style
+    applyControllerStyle()
+end
+
+local function setKeyboardLayout(layout)
+    db.keyboardLayout = layout
+    board:Select("keyboard", layout == "auto" and addon.DefaultKeyboard or layout)
+    for id in pairs(keyboard) do board:Press("keyboard", id) end
+end
+
+local function sampleController()
+    clearInputs(padSample)
+    local pad = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
+    if pad then
+        if pad.name ~= lastPadName or pad.labelStyle ~= lastPadLabels then
+            lastPadName, lastPadLabels = pad.name, pad.labelStyle
+            local name = (pad.name or ""):lower()
+            local playstation = pad.labelStyle == "Shapes" or name:find("dualshock", 1, true)
+                or name:find("dualsense", 1, true) or name:find("playstation", 1, true)
+            detectedStyle = playstation and "playstation" or "xbox"
+            applyControllerStyle()
+        end
+        for i = 1, pad.buttonCount do
+            if pad.buttons[i] then
+                local binding = C_GamePad.ButtonIndexToBinding(i - 1)
+                padSample[addon.GamepadBinding(binding) or "button" .. i] = binding or L.button .. " " .. i
+            end
+        end
+        for i = 1, pad.stickCount do
+            local stick = pad.sticks[i]
+            local name = C_GamePad.StickIndexToConfigName(i - 1)
+            local side = name == "Movement" and "L" or name == "Camera" and "R" or tostring(i)
+            local label = "Stick " .. side
+            if math.abs(stick.x) >= STICK_THRESHOLD then
+                padSample[side .. (stick.x > 0 and "StickRight" or "StickLeft")] = label .. " · " .. (stick.x > 0 and L.right or L.left)
+            end
+            if math.abs(stick.y) >= STICK_THRESHOLD then
+                padSample[side .. (stick.y > 0 and "StickUp" or "StickDown")] = label .. " · " .. (stick.y > 0 and L.up or L.down)
+            end
+        end
+    end
+
+    for id, label in pairs(padSample) do
+        if controller[id] ~= label then
+            controller[id] = label
+            displayInput("controller", id, label)
+        end
+    end
+    for id in pairs(controller) do
+        if not padSample[id] then
+            controller[id] = nil
+            releaseInput("controller", id)
+        end
+    end
+end
+
+local function sampleInput()
+    if GetCurrentKeyBoardFocus() then
+        if next(keyboard) then
+            clearInputs(keyboard)
+            board:Clear("keyboard")
+            clearHeldInputs("keyboard")
+        end
+    else
+        for key in pairs(keyboard) do
+            -- A menu may take keyboard focus before delivering the release.
+            local down
+            if modifiers[key] then
+                local readModifier = modifierReaders[key]
+                if readModifier then down = readModifier() end
+            else
+                down = IsKeyDown(key, true)
+            end
+            if down == false then
+                keyboard[key] = nil
+                releaseInput("keyboard", key)
+            end
+        end
+    end
+    for button in pairs(mouse) do
+        if not IsMouseButtonDown(button) then
+            mouse[button] = nil
+            releaseInput("mouse", button)
+        end
+    end
+    if db.showController then sampleController() end
+    board:Update()
+end
+
+local function displayWheel(delta)
+    if db.showMouse and delta ~= 0 then
+        displayInput("mouse", delta > 0 and "WHEELUP" or "WHEELDOWN", delta > 0 and L.wheelUp or L.wheelDown, true)
+    end
+end
+
+local function onCameraZoom(action, steps)
+    if steps ~= 1 or db.hidden or not db.showMouse then return end
+    local prefix = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
+        .. (IsShiftKeyDown() and "SHIFT-" or "") .. (IsMetaKeyDown() and "META-" or "")
+    local function matchingWheel(key)
+        local binding = GetBindingAction(prefix .. key, true)
+        if prefix ~= "" and binding == "" then binding = GetBindingAction(key, true) end
+        return binding == action
+    end
+    local up, down = matchingWheel("MOUSEWHEELUP"), matchingWheel("MOUSEWHEELDOWN")
+    if up == down then return end
+    for _, key in ipairs({ GetBindingKey(action) }) do
+        if not key:match("MOUSEWHEELUP$") and not key:match("MOUSEWHEELDOWN$") then return end
+    end
+    displayWheel(up and 1 or -1)
+end
+
+local function observeCameraWheel()
+    -- The world has no global wheel event. Observe the stock zoom bindings
+    -- after they run, leaving the bindings and the camera itself untouched.
+    hooksecurefunc("CameraZoomIn", function(steps) onCameraZoom("CAMERAZOOMIN", steps) end)
+    hooksecurefunc("CameraZoomOut", function(steps) onCameraZoom("CAMERAZOOMOUT", steps) end)
+end
+
+local function refreshBackground()
+    positions:SetDeviceTransparency(db.transparency)
+    board:SetTransparency(db.transparency)
+end
+
+local function updateOverlayLayout()
+    for device, key in pairs(deviceOptions) do
+        local frame = displayFrames[device]
+        local editing = positions:IsEditing(device)
+        local visible = db.showDeviceOverlay and db[key] and db[diagramOptions[device]] or editing
+        frame:SetSize(board:GetSize(device))
+        board:SetVisible(device, visible)
+        -- The keyboard frame drives input updates even while its diagram is hidden.
+        if device ~= "keyboard" then frame:SetShown(not db.hidden and visible) end
+    end
+    local editingText = positions:IsEditing("text")
+    scrollLayer:SetShown(not db.hidden and (db.showScrollingText or editingText))
+    positions:Update()
+end
+
+local function setTenkeyless(enabled)
+    db.keyboardTKL = enabled
+    board:SetTenkeyless(enabled)
+    updateOverlayLayout()
+end
+
+local function syncDeviceLights(device, enabled)
+    if enabled then
+        for id in pairs(trackedInputs[device]) do board:Press(device, id) end
+    else
+        board:Clear(device)
+    end
+end
+
+local function setMouseSkin(id)
+    db.mouseSkin = id
+    board:Select("mouse", id)
+    syncDeviceLights("mouse", db.showMouse and db.showDeviceOverlay and db.showMouseDiagram)
+    updateOverlayLayout()
+end
+
+local function setDiagramEnabled(device, enabled)
+    db[diagramOptions[device]] = enabled
+    syncDeviceLights(device, enabled and db.showDeviceOverlay)
+    updateOverlayLayout()
+end
+
+local function setDeviceOverlay(enabled)
+    db.showDeviceOverlay = enabled
+    for device, key in pairs(diagramOptions) do
+        syncDeviceLights(device, enabled and db[key])
+    end
+    updateOverlayLayout()
+end
+
+local function setScrollingText(enabled)
+    db.showScrollingText = enabled
+    if not enabled then
+        clearHeldInputs()
+        for i = #activeTexts, 1, -1 do releaseText(i) end
+    end
+    updateOverlayLayout()
+end
+
+local function setDeviceEnabled(device, enabled)
+    db[deviceOptions[device]] = enabled
+    if not enabled then
+        clearHeldInputs(device)
+        clearInputs(trackedInputs[device])
+        board:Clear(device)
+        for i = #activeTexts, 1, -1 do
+            local entry = activeTexts[i]
+            if entry.device == device or (entry.sources and entry.sources[device]) then releaseText(i) end
+        end
+    end
+    updateOverlayLayout()
+end
+
+local function setCombinations(enabled)
+    db.combinations = enabled
+    openChord = nil
+    if not enabled then
+        for i = #activeTexts, 1, -1 do
+            if activeTexts[i].sources then releaseText(i) end
+        end
+    end
+end
+
+local function setEnabled(enabled)
+    db.hidden = not enabled
+    if not enabled then positions:StopEditing() end
+    overlay:SetShown(enabled)
+    updateOverlayLayout()
+end
+
+local function createDisplayFrame(name, level)
+    local frame = CreateFrame("Frame", name, UIParent)
+    frame:SetFrameStrata("TOOLTIP")
+    frame:SetFrameLevel(level)
+    return frame
+end
+
+local function createOverlay()
+    overlay = createDisplayFrame("InputMonitorOverlay", 10000)
+    displayFrames.keyboard = overlay
+    displayFrames.mouse = createDisplayFrame("InputMonitorMouseOverlay", 10001)
+    displayFrames.controller = createDisplayFrame("InputMonitorControllerOverlay", 10002)
+    local keyboardLayout = db.keyboardLayout == "auto" and addon.DefaultKeyboard or db.keyboardLayout
+    local controllerStyle, controllerGraphic = controllerAppearance()
+    board = addon.CreateDeviceBoard(displayFrames, keyboardLayout, controllerStyle, controllerGraphic, db.mouseSkin)
+    board.controllerStyle, board.controllerGraphic = controllerStyle, controllerGraphic
+    board:SetKeyboardTheme(db.keyboardTheme)
+    board:SetTenkeyless(db.keyboardTKL)
+    for device, key in pairs(effectOptions) do board:SetEffect(device, db[key]) end
+    board:SetEffect("controller", db[padEffectOptions[controllerStyle]])
+    scrollLayer = createDisplayFrame("InputMonitorScrollLayer", 10010)
+    displayFrames.text = scrollLayer
+    scrollLayer:SetSize(240, 38)
+    positions = addon.CreatePositions(displayFrames, db, updateOverlayLayout, function(kind)
+        settings[anchorOptions[kind]]:SetValue("fixed")
+    end, displayWheel)
+    overlay:SetScript("OnHide", function()
+        positions:StopEditing()
+        clearInputs(keyboard)
+        clearInputs(mouse)
+        clearInputs(controller)
+        board:Clear("keyboard")
+        board:Clear("mouse")
+        board:Clear("controller")
+        clearHeldInputs()
+        for i = #activeTexts, 1, -1 do releaseText(i) end
+    end)
+    local elapsed = 0
+    local menuVisible = false
+    overlay:SetScript("OnUpdate", function(_, delta)
+        local showingMenu = (SettingsPanel ~= nil and SettingsPanel:IsVisible())
+            or (GameMenuFrame ~= nil and GameMenuFrame:IsVisible())
+        if showingMenu ~= menuVisible then
+            menuVisible = showingMenu
+            -- Forever's options use HIGH and the ESC menu uses DIALOG.
+            local strata = showingMenu and "MEDIUM" or "TOOLTIP"
+            for device in pairs(deviceOptions) do
+                displayFrames[device]:SetFrameStrata(strata)
+            end
+        end
+        positions:Update()
+        elapsed = elapsed + delta
+        if elapsed >= SAMPLE_INTERVAL then
+            elapsed = 0
+            sampleInput()
+        end
+        local now, focused = GetTime(), GetCurrentKeyBoardFocus()
+        updateHeld(now, focused)
+        if #activeTexts > 0 then updateScroll(now, focused) end
+    end)
+
+    refreshBackground()
+    setEnabled(not db.hidden)
+end
+
+local function createOptionsPage(parent, title)
+    -- Keep addon rows off Forever's shared Settings list and search layout.
+    local page = CreateFrame("Frame", nil, nil, "SettingsListTemplate")
+    page:Hide()
+    local pageCategory
+    if parent then
+        pageCategory = Settings.RegisterCanvasLayoutSubcategory(parent, page, title)
+    else
+        pageCategory = Settings.RegisterCanvasLayoutCategory(page, title)
+    end
+    local layout = CreateVerticalLayout()
+    local pageSettings = {}
+    optionPages[pageCategory] = { layout = layout, settings = pageSettings }
+    page.Header.DefaultsButton.Text:SetText(SETTINGS_DEFAULTS)
+    page.Header.DefaultsButton:SetScript("OnClick", function()
+        if InCombatLockdown() then return end
+        local dialog = "INPUTMONITOR_RESTORE_PAGE_DEFAULTS"
+        StaticPopupDialogs[dialog] = {
+            text = L.restorePageDefaults, button1 = SETTINGS_DEFAULTS, button2 = CANCEL,
+            timeout = 0, whileDead = true, hideOnEscape = true,
+            OnAccept = function()
+                if InCombatLockdown() then return end
+                for _, setting in ipairs(pageSettings) do
+                    setting:SetValue(setting:GetDefaultValue())
+                end
+                if page:IsVisible() then page:RepairDisplay(layout) end
+            end,
+        }
+        StaticPopup_Show(dialog)
+    end)
+    page:SetScript("OnShow", function()
+        page.Header.Title:SetText(title)
+        page:Display(layout:GetInitializers())
+    end)
+    return pageCategory, layout, page
+end
+
+local function registerSetting(parent, key, kind, label, default, getter, setter)
+    local setting = Settings.RegisterProxySetting(parent, "InputMonitor_" .. key,
+        kind, label, default, getter or function() return db[key] end,
+        setter or function(value) db[key] = value end)
+    settings[key] = setting
+    local pageSettings = optionPages[parent].settings
+    pageSettings[#pageSettings + 1] = setting
+    return setting
+end
+
+local function registerDropdown(parent, key, label, default, order, choices, tooltip, setter, getter)
+    local setting = registerSetting(parent, key, Settings.VarType.String, label, default, getter, setter)
+    local initializer = Settings.CreateDropdownInitializer(setting, function()
+        local options = Settings.CreateControlTextContainer()
+        for _, value in ipairs(order) do
+            options:Add(value, choices[value].label)
+        end
+        return options:GetData()
+    end, tooltip)
+    optionPages[parent].layout:AddInitializer(initializer)
+end
+
+local function registerSlider(parent, key, label, default, min, max, step, formatter, tooltip, setter)
+    local setting = registerSetting(parent, key, Settings.VarType.Number, label, default, nil, setter)
+    local options = Settings.CreateSliderOptions(min, max, step)
+    options:SetLabelFormatter(MinimalSliderWithSteppersMixin.Label.Right, formatter)
+    optionPages[parent].layout:AddInitializer(Settings.CreateSliderInitializer(setting, options, tooltip))
+end
+
+local function registerScrollColor(parent, key, label, default, tooltip)
+    local setting = registerSetting(parent, key, Settings.VarType.String, label, default, nil, function(value)
+        db[key] = normalizeColor(value, default)
+        refreshScrollStyle()
+    end)
+    local initializer = Settings.CreateColorSwatchInitializer(setting, nil, tooltip)
+    optionPages[parent].layout:AddInitializer(initializer)
+    return initializer
+end
+
+local function formatPercent(value)
+    return ("%d %%"):format(value)
+end
+
+local function startPlacement(kind, onPickFinished)
+    if db.hidden then settings.enabled:SetValue(true) end
+    positions:StartEditing(kind, onPickFinished)
+end
+
+local function registerCheckbox(parent, key, label, default, tooltip, setter, getter)
+    local setting = registerSetting(parent, key, Settings.VarType.Boolean, label, default, getter, setter)
+    local initializer = Settings.CreateCheckboxInitializer(setting, nil, tooltip)
+    optionPages[parent].layout:AddInitializer(initializer)
+    return initializer
+end
+
+local function registerOptions()
+    local layout
+    category, layout = createOptionsPage(nil, "InputMonitor")
+    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.outputsSection))
+    registerCheckbox(category, "enabled", L.enabled, true, L.enabledTip, setEnabled, function() return not db.hidden end)
+    registerCheckbox(category, "showDeviceOverlay", L.deviceOverlay, true, L.deviceOverlayTip, setDeviceOverlay)
+    registerCheckbox(category, "showScrollingText", L.scrollingText, true, L.scrollingTextTip, setScrollingText)
+
+    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.sourcesSection))
+    registerCheckbox(category, "showKeyboard", L.showKeyboard, true, L.showKeyboardTip,
+        function(value) setDeviceEnabled("keyboard", value) end)
+    registerCheckbox(category, "showMouse", L.showMouse, true, L.showMouseTip,
+        function(value) setDeviceEnabled("mouse", value) end)
+    registerCheckbox(category, "showController", L.showController, true, L.showControllerTip,
+        function(value) setDeviceEnabled("controller", value) end)
+
+    local deviceCategory, deviceLayout = createOptionsPage(category, L.deviceOverlay)
+    deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.diagramSection))
+    local function diagramOption(device, label)
+        registerCheckbox(deviceCategory, diagramOptions[device], label, true, L.diagramTip,
+            function(value) setDiagramEnabled(device, value) end)
+    end
+    diagramOption("keyboard", L.showKeyboard)
+    diagramOption("mouse", L.showMouse)
+    diagramOption("controller", L.showController)
+    deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.keyboardSection))
+    registerDropdown(deviceCategory, "keyboardLayout", L.keyboard, "auto", layoutOrder, layouts,
+        L.keyboardTip, setKeyboardLayout)
+    registerCheckbox(deviceCategory, "keyboardTKL", L.keyboardTKL, false, L.keyboardTKLTip, setTenkeyless)
+    registerDropdown(deviceCategory, "keyboardTheme", L.keyboardTheme, "midnight",
+        addon.KeyboardThemeOrder, addon.KeyboardThemes, L.keyboardThemeTip, function(value)
+            db.keyboardTheme = value
+            board:SetKeyboardTheme(value)
+        end)
+
+    deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.showMouse))
+    registerDropdown(deviceCategory, "mouseSkin", L.mouseSkin, "diagram",
+        addon.MouseSkinOrder, addon.MouseSkins, L.mouseSkinTip, setMouseSkin)
+
+    deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.controllerSection))
+    registerDropdown(deviceCategory, "controllerStyle", L.controller, "auto", styleOrder, styles,
+        L.controllerTip, setControllerStyle)
+    registerDropdown(deviceCategory, "controllerGraphic", L.controllerGraphic, "auto", graphicOrder, graphics,
+        L.controllerGraphicTip, function(value)
+            db.controllerGraphic = value
+            applyControllerStyle()
+        end)
+
+    deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.effectsSection))
+    local function effectOption(device, label)
+        local key = effectOptions[device]
+        registerDropdown(deviceCategory, key, label, "classic", addon.DeviceEffectOrder, addon.DeviceEffects,
+            L.effectTip, function(value)
+                db[key] = value
+                board:SetEffect(device, value)
+            end)
+    end
+    effectOption("keyboard", L.showKeyboard)
+    effectOption("mouse", L.showMouse)
+    local function padEffectOption(style)
+        local key = padEffectOptions[style]
+        registerDropdown(deviceCategory, key, styles[style].label, "classic", addon.DeviceEffectOrder,
+            addon.DeviceEffects, L.effectTip, function(value)
+                db[key] = value
+                if board.controllerStyle == style then board:SetEffect("controller", value) end
+            end)
+    end
+    padEffectOption("xbox")
+    padEffectOption("playstation")
+    deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.appearanceSection))
+    registerSlider(deviceCategory, "transparency", L.transparency, DEFAULT_TRANSPARENCY, 0, 100, 1,
+        formatPercent, L.transparencyTip, function(value)
+            db.transparency = value
+            refreshBackground()
+        end)
+
+    local scrollCategory, scrollLayout = createOptionsPage(category, L.scrollingText)
+    registerCheckbox(scrollCategory, "combinations", L.combinations, true, L.combinationsTip, setCombinations)
+    registerDropdown(scrollCategory, "direction", L.direction, DEFAULT_DIRECTION, directionOrder, directions, L.directionTip)
+    registerSlider(scrollCategory, "fadeDuration", L.fade, DEFAULT_FADE, MIN_FADE, MAX_FADE, 0.1, addon.FormatSeconds, L.fadeTip)
+    scrollLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.appearanceSection))
+    local customColorRow = registerCheckbox(scrollCategory, "useCustomScrollColor",
+        L.useCustomScrollColor, false, L.useCustomScrollColorTip, function(value)
+            db.useCustomScrollColor = value
+            refreshScrollStyle()
+        end)
+    local textColorRow = registerScrollColor(scrollCategory, "scrollTextColor", L.scrollTextColor,
+        DEFAULT_SCROLL_TEXT_COLOR, L.scrollTextColorTip)
+    textColorRow:SetParentInitializer(customColorRow)
+    -- Both rows belong to this page's private layout.
+    textColorRow.IsParentInitializerInLayout = function() return true end
+    textColorRow:AddModifyPredicate(function() return db.useCustomScrollColor end)
+    registerScrollColor(scrollCategory, "scrollBackgroundColor", L.scrollBackgroundColor,
+        DEFAULT_SCROLL_BACKGROUND_COLOR, L.scrollBackgroundColorTip)
+    registerSlider(scrollCategory, "scrollBackgroundTransparency", L.scrollBackgroundTransparency,
+        DEFAULT_TRANSPARENCY, 0, 100, 1, formatPercent, L.scrollBackgroundTransparencyTip, function(value)
+            db.scrollBackgroundTransparency = value
+            refreshScrollStyle()
+        end)
+
+    local positionCategory, positionLayout, positionPage = createOptionsPage(category, L.position)
+    local function pickFromOptions(kind)
+        local scrollBox = positionPage.ScrollBox
+        local offset = scrollBox:GetDerivedScrollOffset()
+        startPlacement(kind, function()
+            Settings.OpenToCategory(positionCategory:GetID())
+            if positionPage:IsVisible() then
+                scrollBox:ScrollToOffset(offset, ScrollBoxConstants.NoScrollInterpolation)
+            end
+        end)
+    end
+    local function addPositionOptions(kind, key, heading, order, tooltip)
+        positionLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(heading))
+        registerDropdown(positionCategory, key, L.anchor, "fixed", order, addon.PositionChoices, tooltip,
+            function(value) positions:SetMode(kind, value) end,
+            function() return positions:GetMode(kind) end)
+        positionLayout:AddInitializer(CreateSettingsButtonInitializer(heading, L.pickPoint,
+            function() pickFromOptions(kind) end, L.pickHint, false))
+    end
+    addPositionOptions("keyboard", "keyboardAnchor", L.keyboardSection, addon.DevicePositionOrder, L.positionTip)
+    addPositionOptions("mouse", "mouseAnchor", L.showMouse, addon.DevicePositionOrder, L.positionTip)
+    addPositionOptions("controller", "controllerAnchor", L.controllerSection, addon.DevicePositionOrder, L.positionTip)
+    addPositionOptions("text", "scrollAnchor", L.scrollingText, addon.ScrollPositionOrder, L.scrollPositionTip)
+    Settings.RegisterAddOnCategory(category)
+end
+
+local inputFrame = CreateFrame("Frame")
+inputFrame:RegisterEvent("ADDON_LOADED")
+
+local function listenToKeyboard()
+    if InCombatLockdown() then
+        inputFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+        return
+    end
+    inputFrame:UnregisterEvent("PLAYER_REGEN_ENABLED")
+    inputFrame:SetPropagateKeyboardInput(true)
+    inputFrame:EnableKeyboard(true)
+end
+
+inputFrame:SetScript("OnKeyDown", function(_, key)
+    if db.showKeyboard and not db.hidden and not GetCurrentKeyBoardFocus() and not modifiers[key] and not keyboard[key] then
+        keyboard[key] = true
+        displayInput("keyboard", key, keyLabels[key] or key)
+    end
+end)
+inputFrame:SetScript("OnKeyUp", function(_, key)
+    if not modifiers[key] and keyboard[key] then
+        keyboard[key] = nil
+        releaseInput("keyboard", key)
+    end
+end)
+inputFrame:SetScript("OnEvent", function(_, event, value, down)
+    if event == "ADDON_LOADED" then
+        if value ~= addonName then return end
+        inputFrame:UnregisterEvent(event)
+        InputMonitorDB = type(InputMonitorDB) == "table" and InputMonitorDB
+            or type(NextHelperDB) == "table" and NextHelperDB or {}
+        NextHelperDB = nil
+        db = InputMonitorDB
+        db.transparency = math.max(0, math.min(100, tonumber(db.transparency) or DEFAULT_TRANSPARENCY))
+        db.scrollBackgroundTransparency = math.max(0, math.min(100,
+            tonumber(db.scrollBackgroundTransparency) or db.transparency))
+        db.useCustomScrollColor = db.useCustomScrollColor == true
+        db.scrollTextColor = normalizeColor(db.scrollTextColor, DEFAULT_SCROLL_TEXT_COLOR)
+        db.scrollBackgroundColor = normalizeColor(db.scrollBackgroundColor, DEFAULT_SCROLL_BACKGROUND_COLOR)
+        addon.InitializePositions(db)
+        db.direction = directions[db.direction] and db.direction or DEFAULT_DIRECTION
+        db.fadeDuration = math.max(MIN_FADE, math.min(MAX_FADE, tonumber(db.fadeDuration) or DEFAULT_FADE))
+        if type(db.showDeviceOverlay) ~= "boolean" then db.showDeviceOverlay = db.display ~= "text" end
+        if type(db.showScrollingText) ~= "boolean" then db.showScrollingText = db.display ~= "devices" end
+        db.display = nil
+        db.keyboardLayout = layouts[db.keyboardLayout] and db.keyboardLayout or "auto"
+        db.keyboardTKL = db.keyboardTKL == true
+        db.keyboardTheme = addon.KeyboardThemes[db.keyboardTheme] and db.keyboardTheme or "midnight"
+        db.mouseSkin = addon.MouseSkins[db.mouseSkin] and db.mouseSkin or "diagram"
+        db.controllerStyle = styles[db.controllerStyle] and db.controllerStyle or "auto"
+        db.controllerGraphic = graphics[db.controllerGraphic] and db.controllerGraphic or "auto"
+        for _, key in pairs(effectOptions) do
+            if not addon.DeviceEffects[db[key]] then db[key] = "classic" end
+        end
+        if not addon.DeviceEffects[db.controllerEffect] then db.controllerEffect = "classic" end
+        if not addon.DeviceEffects[db.playstationEffect] then db.playstationEffect = db.controllerEffect end
+        db.showKeyboard = db.showKeyboard ~= false
+        db.showMouse = db.showMouse ~= false
+        db.showController = db.showController ~= false
+        for _, key in pairs(diagramOptions) do db[key] = db[key] ~= false end
+        db.combinations = db.combinations ~= false
+        refreshScrollStyle()
+        createOverlay()
+        registerOptions()
+        observeCameraWheel()
+        inputFrame:RegisterEvent("GLOBAL_MOUSE_DOWN")
+        inputFrame:RegisterEvent("GLOBAL_MOUSE_UP")
+        inputFrame:RegisterEvent("MODIFIER_STATE_CHANGED")
+        listenToKeyboard()
+    elseif event == "PLAYER_REGEN_ENABLED" then
+        listenToKeyboard()
+    elseif not db.hidden then
+        if event == "MODIFIER_STATE_CHANGED" then
+            if not db.showKeyboard then return end
+            if down == 0 then
+                keyboard[value] = nil
+                releaseInput("keyboard", value)
+            elseif not GetCurrentKeyBoardFocus() and not keyboard[value] then
+                keyboard[value] = true
+                displayInput("keyboard", value, keyLabels[value] or value)
+            end
+        elseif db.showMouse and value then
+            if event == "GLOBAL_MOUSE_DOWN" then
+                if not mouse[value] then
+                    mouse[value] = true
+                    displayInput("mouse", value, mouseLabel(value))
+                end
+            else
+                mouse[value] = nil
+                releaseInput("mouse", value)
+            end
+        end
+    end
+end)
+
+SLASH_INPUTMONITOR1 = "/inputmonitor"
+SlashCmdList.INPUTMONITOR = function(message)
+    local command, argument = message:lower():match("^%s*(%S*)%s*(.-)%s*$")
+    if command == "" or command == "options" then
+        Settings.OpenToCategory(category:GetID())
+    elseif command == "place" then
+        local kind = anchorOptions[argument] and argument
+            or not db.showDeviceOverlay and db.showScrollingText and "text" or "keyboard"
+        startPlacement(kind)
+    elseif command == "lock" then
+        positions:StopEditing()
+    elseif command == "show" then
+        settings.enabled:SetValue(true)
+    elseif command == "hide" then
+        settings.enabled:SetValue(false)
+    elseif command == "reset" then
+        positions:Reset()
+        settings.transparency:SetValue(DEFAULT_TRANSPARENCY)
+        settings.direction:SetValue(DEFAULT_DIRECTION)
+        settings.fadeDuration:SetValue(DEFAULT_FADE)
+        settings.useCustomScrollColor:SetValue(false)
+        settings.scrollTextColor:SetValue(DEFAULT_SCROLL_TEXT_COLOR)
+        settings.scrollBackgroundColor:SetValue(DEFAULT_SCROLL_BACKGROUND_COLOR)
+        settings.scrollBackgroundTransparency:SetValue(DEFAULT_TRANSPARENCY)
+        settings.showDeviceOverlay:SetValue(true)
+        settings.showScrollingText:SetValue(true)
+        settings.keyboardLayout:SetValue("auto")
+        settings.keyboardTKL:SetValue(false)
+        settings.keyboardTheme:SetValue("midnight")
+        settings.mouseSkin:SetValue("diagram")
+        settings.controllerStyle:SetValue("auto")
+        settings.controllerGraphic:SetValue("auto")
+        for _, key in pairs(effectOptions) do settings[key]:SetValue("classic") end
+        for _, key in pairs(padEffectOptions) do settings[key]:SetValue("classic") end
+        settings.showKeyboard:SetValue(true)
+        settings.showMouse:SetValue(true)
+        settings.showController:SetValue(true)
+        for _, key in pairs(diagramOptions) do settings[key]:SetValue(true) end
+        settings.combinations:SetValue(true)
+    elseif command == "alpha" and tonumber(argument) and tonumber(argument) >= 0 and tonumber(argument) <= 100 then
+        local percent = math.floor(tonumber(argument) + 0.5)
+        settings.transparency:SetValue(percent)
+        settings.scrollBackgroundTransparency:SetValue(percent)
+    elseif command == "cursor" then
+        local mode = argument:gsub("%s+", "")
+        mode = cursorAliases[mode] or mode
+        local choice = addon.PositionChoices[mode]
+        if choice and not choice.unit then
+            local setting = not db.showDeviceOverlay and db.showScrollingText and "scrollAnchor" or "keyboardAnchor"
+            settings[setting]:SetValue(mode)
+        else
+            print("|cffffd100InputMonitor|r  /inputmonitor cursor fixed · bottomright · bottomleft · topright · topleft")
+        end
+    else
+        print("|cffffd100InputMonitor|r  /inputmonitor · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
+    end
+end

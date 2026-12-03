@@ -1,0 +1,17 @@
+## Interface: 16001
+## Title: InputMonitor
+## Notes: Highlights input on a keyboard, mouse, and gamepad.
+## Notes-deDE: Zeigt Eingaben auf Tastatur, Maus und Controller an.
+## Notes-frFR: Affiche les touches du clavier, de la souris et de la manette.
+## Notes-esES: Muestra las pulsaciones del teclado, el ratón y el mando.
+## Notes-esMX: Muestra las pulsaciones del teclado, el ratón y el mando.
+## Version: 1.0.0
+## SavedVariables: InputMonitorDB, NextHelperDB
+
+Locales.lua
+KeyboardLayouts.lua
+DeviceVisuals.lua
+MouseSkins.lua
+Devices.lua
+Positions.lua
+Core.lua
