@@ -6,6 +6,7 @@ local IDLE = { 0.12, 0.18, 0.26, 0.92 }
 local ACTIVE = { 0.24, 0.82, 1, 1 }
 local DEFAULT_LEGEND = { 0.77, 0.86, 0.95 }
 local arrowAngles = { Up = 0, Down = math.pi, Left = math.pi / 2, Right = -math.pi / 2 }
+local arrowLabels = { Up = "^", Down = "v", Left = "<", Right = ">" }
 local dimensions = {
     keyboard = { 486, 141 }, mouse = { 117, 141 }, controller = { 284, 123 },
 }
@@ -120,10 +121,14 @@ local function addCell(section, id, label, x, y, width, height)
     cell.text, cell.width, cell.height, cell.accent = label, width, height, nil
     anchor(cell.frame, section.frame, x, y, width, height)
     cell.label:SetPoint("CENTER")
-    cell.label:SetText(label)
     cell.label:SetWidth(width - 1)
     cell.label:SetWordWrap(false)
     local angle = arrowAngles[label]
+    if angle and not addon.HasAtlas("editmode-up-arrow") then
+        label = arrowLabels[label]
+        angle = nil
+    end
+    cell.label:SetText(label)
     cell.label:SetAlpha(angle and 0 or 1)
     if angle then
         if not cell.arrow then
@@ -369,19 +374,28 @@ local function controllerSection(parent, style, graphic)
     local ps = style == "playstation"
     local section = newSection(parent, 0, 0, unpack(dimensions.controller))
     local faceNames = ps and { "cross", "circle", "square", "triangle" } or { "a", "b", "x", "y" }
+    local faceFallback = { "X", "O", "Sq", "Tri" }
     if graphic then
         section.frame.surface:SetTexture(ps and "Interface/AddOns/InputMonitor/Art/PlayStation.tga"
             or "Interface/AddOns/InputMonitor/Art/Xbox.tga")
         section.frame.surface:SetVertexColor(1, 1, 1, 1)
     end
     local function key(id, label, x, y, w, h)
-        local cell = addCell(section, id, label, x, y, w or 22, h or 20)
-        local face = id:match("^PAD([1-4])$")
+        local face = tonumber(id:match("^PAD([1-4])$"))
+        local atlas
         if face and graphic then
-            cell.atlas = "gamepad-actionbar-" .. (ps and "ps-" or "xbox-") .. faceNames[tonumber(face)]
+            local candidate = "gamepad-actionbar-" .. (ps and "ps-" or "xbox-") .. faceNames[face]
+            if addon.HasAtlas(candidate .. "-normal") and addon.HasAtlas(candidate .. "-pressed") then
+                atlas = candidate
+            end
+        end
+        if ps and face and not atlas then label = faceFallback[face] end
+        local cell = addCell(section, id, label, x, y, w or 22, h or 20)
+        if atlas then
+            cell.atlas = atlas
             cell.art = cell.frame:CreateTexture(nil, "OVERLAY")
             cell.art:SetAllPoints()
-            cell.art:SetAtlas(cell.atlas .. "-normal", false)
+            cell.art:SetAtlas(atlas .. "-normal", false)
             cell.label:SetAlpha(0)
         end
     end
@@ -427,10 +441,11 @@ Board.__index = Board
 local function applyKeyboardTheme(section, theme)
     local r, g, b = unpack(theme.body)
     section.frame.surface:SetColorTexture(r, g, b, 0.9)
+    local hasTrim = theme.trim and addon.HasAtlas(theme.trim)
     for _, cell in pairs(section.cells) do
         local palette = cell.accent and theme.accent or theme.key
         cell.idle, cell.legend = { palette[1], palette[2], palette[3], 0.92 }, theme.legend
-        if theme.trim then
+        if hasTrim then
             if not cell.trim then
                 cell.trim = cell.frame:CreateTexture(nil, "ARTWORK", nil, 1)
                 cell.trim:SetAllPoints()

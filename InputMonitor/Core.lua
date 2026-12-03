@@ -382,7 +382,7 @@ local function sampleInput()
             if modifiers[key] then
                 local readModifier = modifierReaders[key]
                 if readModifier then down = readModifier() end
-            else
+            elseif IsKeyDown then
                 down = IsKeyDown(key, true)
             end
             if down == false then
@@ -410,7 +410,7 @@ end
 local function onCameraZoom(action, steps)
     if steps ~= 1 or db.hidden or not db.showMouse then return end
     local prefix = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
-        .. (IsShiftKeyDown() and "SHIFT-" or "") .. (IsMetaKeyDown() and "META-" or "")
+        .. (IsShiftKeyDown() and "SHIFT-" or "") .. (IsMetaKeyDown and IsMetaKeyDown() and "META-" or "")
     local function matchingWheel(key)
         local binding = GetBindingAction(prefix .. key, true)
         if prefix ~= "" and binding == "" then binding = GetBindingAction(key, true) end
@@ -592,7 +592,7 @@ local function createOverlay()
 end
 
 local function createOptionsPage(parent, title)
-    -- Keep addon rows off Forever's shared Settings list and search layout.
+    -- Keep addon rows off the shared Settings list and search layout.
     local page = CreateFrame("Frame", nil, nil, "SettingsListTemplate")
     page:Hide()
     local pageCategory

@@ -12,6 +12,8 @@ WOW = """
 SlashCmdList, UIParent, frames, keyState = {}, {}, {}, {}
 now, chatFocused, combat = 0, false, false
 locale, heldMouse = "deDE", {}
+missingAtlases = {}
+C_Texture = {GetAtlasInfo = function(name) return not missingAtlases[name] and {} or nil end}
 function GetLocale() return locale end
 C_GamePad = {
     GetActiveDeviceID = function() return 1 end,
@@ -70,7 +72,7 @@ for _, method in ipairs({
     "SetHeight", "SetWidth", "SetAllPoints",
     "SetMovable", "SetClampedToScreen", "RegisterForDrag", "SetJustifyH", "SetJustifyV",
     "SetWordWrap", "SetMinMaxValues", "SetValueStep",
-    "SetObeyStepOnDrag", "EnableMouseWheel", "SetClipsChildren",
+    "SetObeyStepOnDrag", "EnableMouseWheel", "SetClipsChildren", "SetTexCoord",
 }) do methods[method] = function() end end
 function methods:SetPropagateKeyboardInput(value)
     assert(not combat)
@@ -337,6 +339,52 @@ class InputMonitorTests(unittest.TestCase):
                     'assert(loadstring(...))("InputMonitor", addonNamespace)',
                     (ADDON / line).read_text(encoding="utf-8"),
                 )
+
+    def test_manifest_declares_all_five_client_interfaces(self):
+        manifest = (ADDON / "InputMonitor.toc").read_text(encoding="utf-8")
+        line = next(line for line in manifest.splitlines() if line.startswith("## Interface:"))
+        self.assertEqual({int(value) for value in line.split(":", 1)[1].split(",")},
+                         {16001, 11509, 120107, 38002, 20506})
+
+    def test_missing_client_atlases_keep_controller_symbols_and_effects_visible(self):
+        self.lua.execute("""
+            missingAtlases["editmode-up-arrow"] = true
+            missingAtlases["gamepad-actionbar-ps-cross-normal"] = true
+            missingAtlases["gamepad-actionbar-ps-cross-pressed"] = true
+            missingAtlases["OBJFX_Glow"] = true
+            missingAtlases["ui-hud-actionbar-iconframe-c60"] = true
+            fire("ADDON_LOADED", "InputMonitor")
+            nativeOptions.InputMonitor_controllerGraphic:SetValue("playstation")
+            padState = {name = "DualSense", labelStyle = "Shapes", buttons = {true}, buttonCount = 1,
+                sticks = {}, stickCount = 0}
+            tick(0.03)
+            assert(deviceCell("X", true) and not deviceCell("✕"))
+            press("OnKeyDown", "UP")
+            assert(deviceCell("^", true))
+            nativeOptions.InputMonitor_keyboardTheme:SetValue("parchment")
+            nativeOptions.InputMonitor_keyboardEffect:SetValue("surge")
+            press("OnKeyDown", "G")
+            local button = assert(deviceCell("G", true))
+            for _, item in ipairs(frames) do
+                if item.parent == button.parent and item:IsVisible()
+                    and item.texture == "Interface/Buttons/UI-ActionButton-Border" then return end
+            end
+            error("Expected a visible fallback for the missing glow atlas")
+        """)
+
+    def test_client_without_optional_key_poll_still_tracks_key_presses_and_releases(self):
+        self.lua.execute("""
+            IsKeyDown, IsMetaKeyDown = nil, nil
+            fire("ADDON_LOADED", "InputMonitor")
+            press("OnKeyDown", "G")
+            tick(0.06)
+            assert(deviceCell("G", true))
+            press("OnKeyUp", "G")
+            tick(0.25)
+            assert(not deviceCell("G", true))
+            CameraZoomIn(1)
+            assert(rendered("Mausrad hoch"))
+        """)
 
     def test_each_device_scrolls_and_a_held_key_does_not_repeat(self):
         self.lua.execute("""

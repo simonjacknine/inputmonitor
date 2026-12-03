@@ -1,5 +1,13 @@
 local _, addon = ...
 
+local atlasAvailability = {}
+function addon.HasAtlas(atlas)
+    if atlasAvailability[atlas] == nil then
+        atlasAvailability[atlas] = C_Texture.GetAtlasInfo(atlas) ~= nil
+    end
+    return atlasAvailability[atlas]
+end
+
 local function catalogue(rows)
     local entries, order = {}, {}
     for _, row in ipairs(rows) do
@@ -37,8 +45,7 @@ for _, theme in pairs(themes) do
 end
 addon.KeyboardThemes, addon.KeyboardThemeOrder = themes, themeOrder
 
--- All overlay textures are atlases shipped with WoW Forever. Each preset
--- specifies its motion, tint and size independently of the keycap style.
+-- Effects keep their motion, tint and size on clients without the preferred atlas.
 local effects, effectOrder = catalogue({
     { "classic", "Classic Highlight" },
     { "silver", "Silver Rim", "bags-glow-white", "steady", 0xFFFFFF, 1.16 },
@@ -86,7 +93,12 @@ function addon.RenderDeviceEffect(cell, id, now)
     if cell.effectId ~= id then
         cell.effectId = id
         texture:SetBlendMode(effect.blend or "ADD")
-        texture:SetAtlas(effect.atlas, false)
+        if addon.HasAtlas(effect.atlas) then
+            texture:SetAtlas(effect.atlas, false)
+        else
+            texture:SetTexture("Interface/Buttons/UI-ActionButton-Border")
+            texture:SetTexCoord(0, 1, 0, 1)
+        end
         texture:SetVertexColor(unpack(effect.tint))
     end
 
