@@ -15,8 +15,9 @@ locale, heldMouse = "deDE", {}
 missingAtlases = {}
 C_Texture = {GetAtlasInfo = function(name) return not missingAtlases[name] and {} or nil end}
 function GetLocale() return locale end
+padID = 1
 C_GamePad = {
-    GetActiveDeviceID = function() return 1 end,
+    GetActiveDeviceID = function() return padID end,
     GetDeviceMappedState = function() return padState end,
     ButtonIndexToBinding = function(index)
         if index == 0 then return "PAD1" end
@@ -53,10 +54,17 @@ end
 function IsMouseButtonDown(button) return heldMouse[button] or false end
 function InCombatLockdown() return combat end
 cursorX, cursorY = 600, 500
-function GetCursorPosition() return cursorX, cursorY end
+cursorLookups, nameplateLookups = 0, 0
+function GetCursorPosition()
+    cursorLookups = cursorLookups + 1
+    return cursorX, cursorY
+end
 function UIParent:GetEffectiveScale() return 2 end
 local plates = {}
-C_NamePlate = {GetNamePlateForUnit = function(unit) return plates[unit] end}
+C_NamePlate = {GetNamePlateForUnit = function(unit)
+    nameplateLookups = nameplateLookups + 1
+    return plates[unit]
+end}
 function issecretvalue(value) return type(value) == "table" and value.secret == true end
 function setPlate(unit, x, y, scale)
     if not x then plates[unit] = nil; return end
@@ -340,11 +348,11 @@ class InputMonitorTests(unittest.TestCase):
                     (ADDON / line).read_text(encoding="utf-8"),
                 )
 
-    def test_manifest_declares_all_five_client_interfaces(self):
+    def test_manifest_declares_supported_client_interfaces(self):
         manifest = (ADDON / "InputMonitor.toc").read_text(encoding="utf-8")
         line = next(line for line in manifest.splitlines() if line.startswith("## Interface:"))
         self.assertEqual({int(value) for value in line.split(":", 1)[1].split(",")},
-                         {16001, 11509, 120107, 38002, 20506})
+                         {16001, 11509, 120107, 38002, 20506, 50504})
 
     def test_missing_client_atlases_keep_controller_symbols_and_effects_visible(self):
         self.lua.execute("""
@@ -568,6 +576,69 @@ class InputMonitorTests(unittest.TestCase):
             assert(deviceCell("L3"))
             nativeOptions.InputMonitor_controllerStyle:SetValue("xbox")
             assert(deviceCell("LT") and deviceCell("LB") and not deviceCell("✕"))
+        """)
+
+    def test_stick_hysteresis_keeps_one_caption_and_resets_with_the_pad(self):
+        self.load_addon("enUS")
+        self.lua.execute("""
+            local board
+            local createBoard = addonNamespace.CreateDeviceBoard
+            addonNamespace.CreateDeviceBoard = function(...)
+                board = createBoard(...)
+                return board
+            end
+            fire("ADDON_LOADED", "InputMonitor")
+            local stick = {x = 0, y = 0}
+            local pad = {
+                name = "Xbox", labelStyle = "Letters", buttonCount = 0,
+                sticks = {stick}, stickCount = 1,
+            }
+            padState = pad
+            local function captions(text)
+                local count = 0
+                for _, frame in ipairs(frames) do
+                    if frame.kind == "FontString" and frame.parent == InputMonitorScrollLayer
+                        and frame:IsVisible() and frame.text == text then count = count + 1 end
+                end
+                return count
+            end
+            local function held(direction)
+                return board.sections.controller.cells["LStick" .. direction].down
+            end
+            local right = "Stick L · Right"
+            for i = 1, 10 do
+                stick.x = i % 2 == 1 and 0.251 or 0.249
+                tick(0.026)
+            end
+            tick(0.4)
+            assert(captions(right) == 1, captions(right))
+            assert(held("Right"))
+
+            stick.x = 0
+            tick(0.026)
+            assert(not held("Right"), "stick highlight did not clear")
+            stick.x, stick.y = 0.26, 0.26
+            tick(0.026)
+            assert(captions(right) == 2 and rendered("Stick L · Up"))
+            stick.x = -0.26
+            tick(0.026)
+            assert(rendered("Stick L · Left"))
+
+            padID = 2
+            stick.x, stick.y = -0.249, 0.249
+            tick(0.026)
+            assert(not held("Left") and not held("Up"))
+            stick.x = 0.26
+            tick(0.026)
+            assert(captions(right) == 3)
+            padState = nil
+            tick(0.4)
+            assert(not held("Right"), "stick highlight did not clear")
+            local afterDisconnect = captions(right)
+            padState = pad
+            stick.x = 0.249
+            tick(0.026)
+            assert(captions(right) == afterDisconnect and not held("Right"))
         """)
 
     def test_combinations_scroll_when_the_first_member_is_released(self):
@@ -857,6 +928,72 @@ class InputMonitorTests(unittest.TestCase):
             setPlate("target", {secret = true}, 620, 1)
             tick(0.05)
             assert(InputMonitorScrollLayer.point[3] == "BOTTOM")
+        """)
+
+    def test_hidden_device_positions_skip_updates_and_share_one_cursor_sample_when_shown(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            nativeOptions.InputMonitor_keyboardAnchor:SetValue("bottomright")
+            nativeOptions.InputMonitor_mouseAnchor:SetValue("bottomleft")
+            nativeOptions.InputMonitor_controllerAnchor:SetValue("topright")
+            local positions = {InputMonitorOverlay, InputMonitorMouseOverlay, InputMonitorControllerOverlay}
+            local previous = {}
+            for i, frame in ipairs(positions) do previous[i] = frame.point end
+            nativeOptions.InputMonitor_showDeviceOverlay:SetValue(false)
+            cursorX = 860
+            cursorLookups = 0
+            for i = 1, 60 do tick(0.026) end
+            assert(cursorLookups == 0)
+            for i, frame in ipairs(positions) do assert(frame.point == previous[i]) end
+            press("OnKeyDown", "G")
+            press("OnKeyUp", "G")
+            assert(rendered("G"))
+
+            nativeOptions.InputMonitor_showDeviceOverlay:SetValue(true)
+            assert(cursorLookups == 1)
+            assert(positions[1].point[4] == 448)
+            assert(positions[2].point[4] == 412)
+            assert(positions[3].point[4] == 448)
+            cursorX = 960
+            cursorLookups = 0
+            tick(0.026)
+            assert(cursorLookups == 1 and positions[2].point[4] == 462)
+            nativeOptions.InputMonitor_showKeyboardDiagram:SetValue(false)
+            local keyboardPoint = positions[1].point
+            cursorX = 1000
+            cursorLookups = 0
+            tick(0.026)
+            assert(cursorLookups == 1 and positions[1].point == keyboardPoint)
+            assert(positions[2].point[4] == 482)
+        """)
+
+    def test_hidden_text_skips_nameplates_and_can_be_positioned_while_disabled(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            setPlate("target", 900, 600, 1)
+            nativeOptions.InputMonitor_scrollAnchor:SetValue("target")
+            local scrolling = nativeOptions.InputMonitor_showScrollingText
+            local layer = InputMonitorScrollLayer
+            local previous = layer.point
+            scrolling:SetValue(false)
+            setPlate("target", 840, 620, 1)
+            nameplateLookups = 0
+            for i = 1, 60 do tick(0.026) end
+            assert(nameplateLookups == 0 and layer.point == previous)
+
+            nativeOptions.InputMonitor_keyboardAnchor:SetValue("bottomright")
+            SlashCmdList.INPUTMONITOR("place text")
+            cursorX = 960
+            cursorLookups = 0
+            tick(0.026)
+            assert(cursorLookups == 1 and nameplateLookups == 0)
+            assert(layer:IsVisible() and layer.point[4] == 480 and layer.point[5] == 250)
+            assert(InputMonitorOverlay.point[4] == 498)
+            SlashCmdList.INPUTMONITOR("lock")
+            assert(not layer:IsVisible() and nameplateLookups == 0)
+
+            scrolling:SetValue(true)
+            assert(nameplateLookups == 1 and layer.point[4] == 420 and layer.point[5] == 350)
         """)
 
     def test_native_rows_are_private_and_defaults_are_limited_to_the_page(self):
