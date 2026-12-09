@@ -125,20 +125,25 @@ function Positions:IsEditing(kind)
     return self.editing ~= nil and self.editing.kind == kind
 end
 
+function Positions:SetVisible(kind, visible)
+    self.placements[kind].visible = visible
+end
+
 function Positions:Update()
+    local cursorX, cursorY
     for _, placement in ipairs(self.ordered) do
-        if self.editing == placement then
-            local x, y = cursorPosition()
-            anchor(placement, "CENTER", "BOTTOMLEFT", x, y)
-        else
+        local editing = self.editing == placement
+        if placement.visible or editing then
             local choice = choices[placement.config.mode]
-            if choice.point then
-                local x, y = cursorPosition()
+            if editing or choice.point then
+                if cursorX == nil then cursorX, cursorY = cursorPosition() end
                 local config = placement.config
-                if config.cursorX and config.cursorY then
-                    anchor(placement, "TOPLEFT", "BOTTOMLEFT", x + config.cursorX, y + config.cursorY)
+                if editing then
+                    anchor(placement, "CENTER", "BOTTOMLEFT", cursorX, cursorY)
+                elseif config.cursorX and config.cursorY then
+                    anchor(placement, "TOPLEFT", "BOTTOMLEFT", cursorX + config.cursorX, cursorY + config.cursorY)
                 else
-                    anchor(placement, choice.point, "BOTTOMLEFT", x + choice.x, y + choice.y)
+                    anchor(placement, choice.point, "BOTTOMLEFT", cursorX + choice.x, cursorY + choice.y)
                 end
             elseif choice.unit then
                 local ok, x, y = pcall(readNameplate, choice.unit)

@@ -1,7 +1,8 @@
 local addonName, addon = ...
 local L = addon.L
 local SAMPLE_INTERVAL = 0.025
-local STICK_THRESHOLD = 0.25
+local STICK_ENGAGE_THRESHOLD = 0.25
+local STICK_RELEASE_THRESHOLD = 0.20
 local MAX_SCROLL_TEXTS = 36
 local SCROLL_DISTANCE = 96
 local DEFAULT_TRANSPARENCY = 30
@@ -88,7 +89,7 @@ local displayFrames = {}
 local settings = {}
 local optionPages = {}
 local lane = 0
-local detectedStyle, lastPadName, lastPadLabels = "xbox"
+local detectedStyle, lastPadID, lastPadName, lastPadLabels = "xbox"
 local scrollFontColor, scrollBackgroundColor
 
 local function normalizeColor(value, default)
@@ -322,12 +323,24 @@ local function setKeyboardLayout(layout)
     for id in pairs(keyboard) do board:Press("keyboard", id) end
 end
 
+local function sampleStickAxis(side, value, positive, negative, positiveLabel, negativeLabel)
+    local id = side .. (value > 0 and positive or negative)
+    local threshold = controller[id] and STICK_RELEASE_THRESHOLD or STICK_ENGAGE_THRESHOLD
+    if math.abs(value) >= threshold then
+        padSample[id] = "Stick " .. side .. " · " .. (value > 0 and positiveLabel or negativeLabel)
+    end
+end
+
 local function sampleController()
     clearInputs(padSample)
-    local pad = C_GamePad.GetDeviceMappedState(C_GamePad.GetActiveDeviceID())
+    local padID = C_GamePad.GetActiveDeviceID()
+    local pad = padID and C_GamePad.GetDeviceMappedState(padID)
     if pad then
-        if pad.name ~= lastPadName or pad.labelStyle ~= lastPadLabels then
-            lastPadName, lastPadLabels = pad.name, pad.labelStyle
+        if padID ~= lastPadID or pad.name ~= lastPadName or pad.labelStyle ~= lastPadLabels then
+            clearInputs(controller)
+            board:Clear("controller")
+            if next(heldInputs.controller) then clearHeldInputs("controller") end
+            lastPadID, lastPadName, lastPadLabels = padID, pad.name, pad.labelStyle
             local name = (pad.name or ""):lower()
             local playstation = pad.labelStyle == "Shapes" or name:find("dualshock", 1, true)
                 or name:find("dualsense", 1, true) or name:find("playstation", 1, true)
@@ -344,14 +357,11 @@ local function sampleController()
             local stick = pad.sticks[i]
             local name = C_GamePad.StickIndexToConfigName(i - 1)
             local side = name == "Movement" and "L" or name == "Camera" and "R" or tostring(i)
-            local label = "Stick " .. side
-            if math.abs(stick.x) >= STICK_THRESHOLD then
-                padSample[side .. (stick.x > 0 and "StickRight" or "StickLeft")] = label .. " · " .. (stick.x > 0 and L.right or L.left)
-            end
-            if math.abs(stick.y) >= STICK_THRESHOLD then
-                padSample[side .. (stick.y > 0 and "StickUp" or "StickDown")] = label .. " · " .. (stick.y > 0 and L.up or L.down)
-            end
+            sampleStickAxis(side, stick.x, "StickRight", "StickLeft", L.right, L.left)
+            sampleStickAxis(side, stick.y, "StickUp", "StickDown", L.up, L.down)
         end
+    else
+        lastPadID = nil
     end
 
     for id, label in pairs(padSample) do
@@ -444,10 +454,14 @@ local function updateOverlayLayout()
         frame:SetSize(board:GetSize(device))
         board:SetVisible(device, visible)
         -- The keyboard frame drives input updates even while its diagram is hidden.
-        if device ~= "keyboard" then frame:SetShown(not db.hidden and visible) end
+        local rendered = not db.hidden and visible
+        if device ~= "keyboard" then frame:SetShown(rendered) end
+        positions:SetVisible(device, rendered)
     end
     local editingText = positions:IsEditing("text")
-    scrollLayer:SetShown(not db.hidden and (db.showScrollingText or editingText))
+    local textVisible = not db.hidden and (db.showScrollingText or editingText)
+    scrollLayer:SetShown(textVisible)
+    positions:SetVisible("text", textVisible)
     positions:Update()
 end
 
