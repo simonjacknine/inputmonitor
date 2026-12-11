@@ -20,5 +20,8 @@
       "version": "12.1.7",
       "interface": 120107
     }
+  },
+  "legacyInterfaces": {
+    "38002": "Legacy declaration retained in the TOC. No active CurseForge flavor is mapped to this interface."
   }
 }
