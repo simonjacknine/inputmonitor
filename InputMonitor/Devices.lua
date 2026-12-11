@@ -541,7 +541,7 @@ local function cellFor(section, device, key)
         local id = key:upper():gsub("^KEY_", ""):gsub("^VK_", "")
         local localId = section.aliases and (section.aliases[key] or section.aliases[id])
         key = localId or (section.cells[id] and id) or keyAliases[id] or id
-        if section.aliases[key] and not section.cells[key] then key = section.aliases[key] end
+        if section.aliases and not section.cells[key] then key = section.aliases[key] or key end
     elseif device == "mouse" then
         key = key:upper()
         key = mouseAliases[key] or key

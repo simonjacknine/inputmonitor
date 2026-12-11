@@ -91,6 +91,28 @@ local optionPages = {}
 local lane = 0
 local detectedStyle, lastPadID, lastPadName, lastPadLabels = "xbox"
 local scrollFontColor, scrollBackgroundColor
+local inputFrame = CreateFrame("Frame")
+inputFrame:RegisterEvent("ADDON_LOADED")
+
+local function updateInputListeners()
+    local enabled = not db.hidden
+    local mouseListener = enabled and db.showMouse and inputFrame.RegisterEvent or inputFrame.UnregisterEvent
+    mouseListener(inputFrame, "GLOBAL_MOUSE_DOWN")
+    mouseListener(inputFrame, "GLOBAL_MOUSE_UP")
+    local keyboardEnabled = enabled and db.showKeyboard
+    if keyboardEnabled then
+        inputFrame:RegisterEvent("MODIFIER_STATE_CHANGED")
+    else
+        inputFrame:UnregisterEvent("MODIFIER_STATE_CHANGED")
+    end
+    if InCombatLockdown() then
+        inputFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+    else
+        inputFrame:UnregisterEvent("PLAYER_REGEN_ENABLED")
+        if keyboardEnabled then inputFrame:SetPropagateKeyboardInput(true) end
+        inputFrame:EnableKeyboard(keyboardEnabled)
+    end
+end
 
 local function normalizeColor(value, default)
     if type(value) == "string" and #value == 8 and value:match("^%x+$") then return value:upper() end
@@ -240,6 +262,10 @@ local function emitChord(members)
     table.sort(members, chordOrder)
     local labels, sources = {}, {}
     for _, member in ipairs(members) do
+        if member.preview then
+            recycleText(member.preview)
+            member.preview = nil
+        end
         sources[member.device] = true
         labels[#labels + 1] = member.label
     end
@@ -251,12 +277,16 @@ local function releaseInput(device, id)
     local input = heldInputs[device][id]
     if not input then return end
     heldInputs[device][id] = nil
-    if input.preview then recycleText(input.preview) end
+    local hadPreview = input.preview ~= nil
+    if hadPreview then
+        recycleText(input.preview)
+        input.preview = nil
+    end
     if openChord then
         local members = openChord
         openChord = nil
         emitChord(members)
-    elseif not input.combined and (not input.shownOnPress or input.preview) then
+    elseif not input.combined and (not input.shownOnPress or hadPreview) then
         scrollText(device, input.singleLabel)
     end
 end
@@ -266,7 +296,7 @@ local function updateHeld(now, focused)
         if not focused or device ~= "keyboard" then
             for _, input in pairs(inputs) do
                 local heldFor = now - input.started
-                if heldFor >= HOLD_DELAY then
+                if not input.combined and heldFor >= HOLD_DELAY then
                     if not input.preview then
                         for i = #activeTexts, 1, -1 do
                             if activeTexts[i].pendingHold == input then
@@ -333,8 +363,9 @@ end
 
 local function sampleController()
     clearInputs(padSample)
-    local padID = C_GamePad.GetActiveDeviceID()
-    local pad = padID and C_GamePad.GetDeviceMappedState(padID)
+    local padID = C_GamePad and C_GamePad.GetActiveDeviceID and C_GamePad.GetActiveDeviceID()
+    local pad = type(padID) == "number" and padID > 0 and C_GamePad.GetDeviceMappedState
+        and C_GamePad.GetDeviceMappedState(padID)
     if pad then
         if padID ~= lastPadID or pad.name ~= lastPadName or pad.labelStyle ~= lastPadLabels then
             clearInputs(controller)
@@ -347,18 +378,20 @@ local function sampleController()
             detectedStyle = playstation and "playstation" or "xbox"
             applyControllerStyle()
         end
-        for i = 1, pad.buttonCount do
+        for i = 1, pad.buttons and (pad.buttonCount or 0) or 0 do
             if pad.buttons[i] then
-                local binding = C_GamePad.ButtonIndexToBinding(i - 1)
+                local binding = C_GamePad.ButtonIndexToBinding and C_GamePad.ButtonIndexToBinding(i - 1)
                 padSample[addon.GamepadBinding(binding) or "button" .. i] = binding or L.button .. " " .. i
             end
         end
-        for i = 1, pad.stickCount do
+        for i = 1, pad.sticks and (pad.stickCount or 0) or 0 do
             local stick = pad.sticks[i]
-            local name = C_GamePad.StickIndexToConfigName(i - 1)
-            local side = name == "Movement" and "L" or name == "Camera" and "R" or tostring(i)
-            sampleStickAxis(side, stick.x, "StickRight", "StickLeft", L.right, L.left)
-            sampleStickAxis(side, stick.y, "StickUp", "StickDown", L.up, L.down)
+            if stick then
+                local name = C_GamePad.StickIndexToConfigName and C_GamePad.StickIndexToConfigName(i - 1)
+                local side = name == "Movement" and "L" or name == "Camera" and "R" or tostring(i)
+                sampleStickAxis(side, stick.x or 0, "StickRight", "StickLeft", L.right, L.left)
+                sampleStickAxis(side, stick.y or 0, "StickUp", "StickDown", L.up, L.down)
+            end
         end
     else
         lastPadID = nil
@@ -378,6 +411,18 @@ local function sampleController()
     end
 end
 
+local function readKeyDown(key)
+    local readModifier = modifierReaders[key]
+    if readModifier then return readModifier() end
+    if IsKeyDown then return IsKeyDown(key, true) end
+end
+
+local function pressKey(key)
+    -- Some clients report localized keys via events but cannot poll them.
+    keyboard[key] = readKeyDown(key) and "poll" or "event"
+    displayInput("keyboard", key, keyLabels[key] or key)
+end
+
 local function sampleInput()
     if GetCurrentKeyBoardFocus() then
         if next(keyboard) then
@@ -386,16 +431,9 @@ local function sampleInput()
             clearHeldInputs("keyboard")
         end
     else
-        for key in pairs(keyboard) do
+        for key, source in pairs(keyboard) do
             -- A menu may take keyboard focus before delivering the release.
-            local down
-            if modifiers[key] then
-                local readModifier = modifierReaders[key]
-                if readModifier then down = readModifier() end
-            elseif IsKeyDown then
-                down = IsKeyDown(key, true)
-            end
-            if down == false then
+            if source == "poll" and not readKeyDown(key) then
                 keyboard[key] = nil
                 releaseInput("keyboard", key)
             end
@@ -418,18 +456,20 @@ local function displayWheel(delta)
 end
 
 local function onCameraZoom(action, steps)
-    if steps ~= 1 or db.hidden or not db.showMouse then return end
+    if type(steps) ~= "number" or steps <= 0 or db.hidden or not db.showMouse then return end
     local prefix = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
         .. (IsShiftKeyDown() and "SHIFT-" or "") .. (IsMetaKeyDown and IsMetaKeyDown() and "META-" or "")
-    local function matchingWheel(key)
+    local function matchesAction(key)
         local binding = GetBindingAction(prefix .. key, true)
         if prefix ~= "" and binding == "" then binding = GetBindingAction(key, true) end
         return binding == action
     end
-    local up, down = matchingWheel("MOUSEWHEELUP"), matchingWheel("MOUSEWHEELDOWN")
+    local up, down = matchesAction("MOUSEWHEELUP"), matchesAction("MOUSEWHEELDOWN")
     if up == down then return end
-    for _, key in ipairs({ GetBindingKey(action) }) do
-        if not key:match("MOUSEWHEELUP$") and not key:match("MOUSEWHEELDOWN$") then return end
+    for _, binding in ipairs({ GetBindingKey(action) }) do
+        local key = binding:match("^.+%-(.+)$") or binding
+        if key ~= "MOUSEWHEELUP" and key ~= "MOUSEWHEELDOWN"
+            and (keyboard[key] or readKeyDown(key)) and matchesAction(key) then return end
     end
     displayWheel(up and 1 or -1)
 end
@@ -520,6 +560,7 @@ local function setDeviceEnabled(device, enabled)
             if entry.device == device or (entry.sources and entry.sources[device]) then releaseText(i) end
         end
     end
+    if device ~= "controller" then updateInputListeners() end
     updateOverlayLayout()
 end
 
@@ -537,6 +578,7 @@ local function setEnabled(enabled)
     db.hidden = not enabled
     if not enabled then positions:StopEditing() end
     overlay:SetShown(enabled)
+    updateInputListeners()
     updateOverlayLayout()
 end
 
@@ -586,8 +628,8 @@ local function createOverlay()
             menuVisible = showingMenu
             -- Forever's options use HIGH and the ESC menu uses DIALOG.
             local strata = showingMenu and "MEDIUM" or "TOOLTIP"
-            for device in pairs(deviceOptions) do
-                displayFrames[device]:SetFrameStrata(strata)
+            for _, frame in pairs(displayFrames) do
+                frame:SetFrameStrata(strata)
             end
         end
         positions:Update()
@@ -686,6 +728,7 @@ local function formatPercent(value)
 end
 
 local function startPlacement(kind, onPickFinished)
+    if InCombatLockdown() then return end
     if db.hidden then settings.enabled:SetValue(true) end
     positions:StartEditing(kind, onPickFinished)
 end
@@ -802,6 +845,7 @@ local function registerOptions()
         local scrollBox = positionPage.ScrollBox
         local offset = scrollBox:GetDerivedScrollOffset()
         startPlacement(kind, function()
+            if InCombatLockdown() then return end
             Settings.OpenToCategory(positionCategory:GetID())
             if positionPage:IsVisible() then
                 scrollBox:ScrollToOffset(offset, ScrollBoxConstants.NoScrollInterpolation)
@@ -823,23 +867,9 @@ local function registerOptions()
     Settings.RegisterAddOnCategory(category)
 end
 
-local inputFrame = CreateFrame("Frame")
-inputFrame:RegisterEvent("ADDON_LOADED")
-
-local function listenToKeyboard()
-    if InCombatLockdown() then
-        inputFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
-        return
-    end
-    inputFrame:UnregisterEvent("PLAYER_REGEN_ENABLED")
-    inputFrame:SetPropagateKeyboardInput(true)
-    inputFrame:EnableKeyboard(true)
-end
-
 inputFrame:SetScript("OnKeyDown", function(_, key)
     if db.showKeyboard and not db.hidden and not GetCurrentKeyBoardFocus() and not modifiers[key] and not keyboard[key] then
-        keyboard[key] = true
-        displayInput("keyboard", key, keyLabels[key] or key)
+        pressKey(key)
     end
 end)
 inputFrame:SetScript("OnKeyUp", function(_, key)
@@ -888,12 +918,8 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
         createOverlay()
         registerOptions()
         observeCameraWheel()
-        inputFrame:RegisterEvent("GLOBAL_MOUSE_DOWN")
-        inputFrame:RegisterEvent("GLOBAL_MOUSE_UP")
-        inputFrame:RegisterEvent("MODIFIER_STATE_CHANGED")
-        listenToKeyboard()
     elseif event == "PLAYER_REGEN_ENABLED" then
-        listenToKeyboard()
+        updateInputListeners()
     elseif not db.hidden then
         if event == "MODIFIER_STATE_CHANGED" then
             if not db.showKeyboard then return end
@@ -901,8 +927,7 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
                 keyboard[value] = nil
                 releaseInput("keyboard", value)
             elseif not GetCurrentKeyBoardFocus() and not keyboard[value] then
-                keyboard[value] = true
-                displayInput("keyboard", value, keyLabels[value] or value)
+                pressKey(value)
             end
         elseif db.showMouse and value then
             if event == "GLOBAL_MOUSE_DOWN" then
@@ -920,9 +945,10 @@ end)
 
 SLASH_INPUTMONITOR1 = "/inputmonitor"
 SlashCmdList.INPUTMONITOR = function(message)
-    local command, argument = message:lower():match("^%s*(%S*)%s*(.-)%s*$")
+    if not db then return end
+    local command, argument = (message or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
     if command == "" or command == "options" then
-        Settings.OpenToCategory(category:GetID())
+        if not InCombatLockdown() then Settings.OpenToCategory(category:GetID()) end
     elseif command == "place" then
         local kind = anchorOptions[argument] and argument
             or not db.showDeviceOverlay and db.showScrollingText and "text" or "keyboard"

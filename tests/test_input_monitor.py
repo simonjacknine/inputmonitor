@@ -1,5 +1,6 @@
 """Exercise InputMonitor against a simulated WoW Lua UI."""
 
+import json
 from pathlib import Path
 import unittest
 
@@ -86,7 +87,10 @@ function methods:SetPropagateKeyboardInput(value)
     assert(not combat)
     self.propagates = value
 end
-function methods:EnableKeyboard(enabled) self.keyboard = enabled end
+function methods:EnableKeyboard(enabled)
+    assert(not combat)
+    self.keyboard = enabled
+end
 function methods:EnableMouse(enabled) self.mouse = enabled end
 function methods:SetScript(event, handler) self.scripts[event] = handler end
 function methods:RegisterEvent(event) self.events[event] = true end
@@ -207,6 +211,7 @@ end
 function CreateSettingsListSectionHeaderInitializer(name) return {heading = name} end
 function Settings.RegisterAddOnCategory(category) nativeOptions.category = category end
 function Settings.OpenToCategory(id)
+    assert(not combat)
     nativeOptions.opened = id
     local page = assert(pagesByID[id])
     if SettingsPanel.page then SettingsPanel.page:Hide() end
@@ -351,8 +356,12 @@ class InputMonitorTests(unittest.TestCase):
     def test_manifest_declares_supported_client_interfaces(self):
         manifest = (ADDON / "InputMonitor.toc").read_text(encoding="utf-8")
         line = next(line for line in manifest.splitlines() if line.startswith("## Interface:"))
-        self.assertEqual({int(value) for value in line.split(":", 1)[1].split(",")},
-                         {16001, 11509, 120107, 38002, 20506, 50504})
+        versions = json.loads((ADDON.parent / "tools/client-versions.json").read_text(encoding="utf-8"))
+        active = {client["interface"] for client in versions["flavors"].values()}
+        legacy = set(map(int, versions["legacyInterfaces"]))
+        self.assertIn(50504, active)
+        self.assertFalse(active & legacy)
+        self.assertEqual(set(map(int, line.split(":", 1)[1].split(","))), active | legacy)
 
     def test_missing_client_atlases_keep_controller_symbols_and_effects_visible(self):
         self.lua.execute("""
@@ -439,6 +448,73 @@ class InputMonitorTests(unittest.TestCase):
             chatFocused = false
             tick(0.05)
             assert(not rendered("K"))
+        """)
+
+    def test_options_commands_and_picker_respect_combat_lockdown(self):
+        self.lua.execute("""
+            SlashCmdList.INPUTMONITOR()
+            fire("ADDON_LOADED", "InputMonitor")
+            combat = true
+            SlashCmdList.INPUTMONITOR()
+            SlashCmdList.INPUTMONITOR("options")
+            SlashCmdList.INPUTMONITOR("place")
+            assert(not SettingsPanel:IsVisible() and not InputMonitorPositionPicker:IsVisible())
+            combat = false
+            SlashCmdList.INPUTMONITOR()
+            assert(SettingsPanel:IsVisible())
+            nativeOptions["MausPunkt zum Verschieben wählen"]()
+            assert(InputMonitorPositionPicker:IsVisible() and not SettingsPanel:IsVisible())
+            combat = true
+            local picker = InputMonitorPositionPicker
+            picker.scripts.OnMouseDown(picker, "LeftButton")
+            assert(not picker:IsVisible() and not SettingsPanel:IsVisible())
+        """)
+
+    def test_input_listeners_follow_device_and_addon_toggles(self):
+        self.lua.execute("""
+            local input
+            for _, frame in ipairs(frames) do
+                if frame.events.ADDON_LOADED then input = frame end
+            end
+            fire("ADDON_LOADED", "InputMonitor")
+            assert(input.keyboard and input.propagates and input.events.MODIFIER_STATE_CHANGED)
+            nativeOptions.InputMonitor_showKeyboard:SetValue(false)
+            assert(not input.keyboard and not input.events.MODIFIER_STATE_CHANGED)
+            assert(input.events.GLOBAL_MOUSE_DOWN and input.events.GLOBAL_MOUSE_UP)
+            nativeOptions.InputMonitor_showKeyboard:SetValue(true)
+            combat = true
+            SlashCmdList.INPUTMONITOR("hide")
+            assert(input.keyboard and input.events.PLAYER_REGEN_ENABLED)
+            assert(not input.events.MODIFIER_STATE_CHANGED and not input.events.GLOBAL_MOUSE_DOWN
+                and not input.events.GLOBAL_MOUSE_UP)
+            combat = false
+            fire("PLAYER_REGEN_ENABLED")
+            assert(not input.keyboard and not input.events.PLAYER_REGEN_ENABLED)
+            SlashCmdList.INPUTMONITOR("show")
+            assert(input.keyboard and input.events.MODIFIER_STATE_CHANGED and input.events.GLOBAL_MOUSE_DOWN)
+            nativeOptions.InputMonitor_showMouse:SetValue(false)
+            assert(input.keyboard and not input.events.GLOBAL_MOUSE_DOWN and not input.events.GLOBAL_MOUSE_UP)
+        """)
+
+    def test_unpollable_localized_keys_stay_held_and_meta_can_use_generic_polling(self):
+        self.lua.execute("""
+            local readKey = IsKeyDown
+            IsKeyDown = function(key, ...)
+                if key == "ü" then return false end
+                if readKey(key, ...) then return true end
+            end
+            fire("ADDON_LOADED", "InputMonitor")
+            press("OnKeyDown", "ü")
+            tick(0.35)
+            assert(rendered("ü") and deviceCell("Ü", true))
+            press("OnKeyUp", "ü")
+            tick(1.1)
+            assert(not rendered("ü") and not deviceCell("Ü", true))
+            fire("MODIFIER_STATE_CHANGED", "LMETA", 1)
+            assert(deviceCell("Win", true))
+            keyState.LMETA = false
+            tick(0.35)
+            assert(not deviceCell("Win", true))
         """)
 
     def test_transparency_and_picked_position_persist(self):
@@ -578,6 +654,35 @@ class InputMonitorTests(unittest.TestCase):
             assert(deviceCell("LT") and deviceCell("LB") and not deviceCell("✕"))
         """)
 
+    def test_controller_accepts_missing_apis_and_incomplete_mapped_state(self):
+        self.lua.execute("""
+            local gamepad = C_GamePad
+            C_GamePad = nil
+            fire("ADDON_LOADED", "InputMonitor")
+            tick(0.05)
+            C_GamePad = {}
+            tick(0.05)
+            C_GamePad.GetActiveDeviceID = gamepad.GetActiveDeviceID
+            tick(0.05)
+            C_GamePad = gamepad
+            local readPad = gamepad.GetDeviceMappedState
+            gamepad.GetDeviceMappedState = function(id)
+                assert(id > 0)
+                return readPad(id)
+            end
+            padID = 0
+            tick(0.05)
+            padID = 1
+            padState = {buttonCount = 1, stickCount = 1}
+            tick(0.05)
+            padState = {buttons = {}, sticks = {}}
+            tick(0.05)
+            gamepad.ButtonIndexToBinding, gamepad.StickIndexToConfigName = nil, nil
+            padState = {buttons = {true}, buttonCount = 1, sticks = {{x = 0.8}}, stickCount = 2}
+            tick(0.05)
+            assert(rendered("Stick 1 · Nach rechts"))
+        """)
+
     def test_stick_hysteresis_keeps_one_caption_and_resets_with_the_pad(self):
         self.load_addon("enUS")
         self.lua.execute("""
@@ -701,6 +806,24 @@ class InputMonitorTests(unittest.TestCase):
             press("OnKeyUp", "B")
             assert(rendered("STRG + A") and rendered("STRG + B"))
             assert(not rendered("STRG + A + B"))
+            fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
+            assert(not rendered("Ctrl L"))
+        """)
+
+    def test_emitted_chord_retires_held_modifier_preview_without_recreating_it(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            fire("MODIFIER_STATE_CHANGED", "LCTRL", 1)
+            tick(0.35)
+            assert(rendered("Ctrl L"))
+            press("OnKeyDown", "A")
+            press("OnKeyUp", "A")
+            assert(rendered("STRG + A") and not rendered("Ctrl L"))
+            tick(0.1)
+            assert(rendered("STRG + A") and not rendered("Ctrl L"))
+            press("OnKeyDown", "B")
+            press("OnKeyUp", "B")
+            assert(rendered("STRG + B"))
             fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
             assert(not rendered("Ctrl L"))
         """)
@@ -1166,18 +1289,58 @@ class InputMonitorTests(unittest.TestCase):
             CameraZoomIn(1)
             assert(zoomCount == 3 and not rendered("Mausrad hoch"))
             wheelBindings.MOUSEWHEELUP = "CAMERAZOOMIN"
-            zoomKeys.CAMERAZOOMIN = {"MOUSEWHEELUP", "PAGEUP"}
-            CameraZoomIn(1)
-            assert(zoomCount == 4 and not rendered("Mausrad hoch"))
-            zoomKeys.CAMERAZOOMIN = {"MOUSEWHEELUP"}
-            nativeOptions.InputMonitor_showMouse:SetValue(false)
+            wheelBindings["CTRL-PAGEUP"] = "CAMERAZOOMIN"
+            zoomKeys.CAMERAZOOMIN = {"MOUSEWHEELUP", "CTRL-PAGEUP"}
+            keyState.PAGEUP = true
+            CameraZoomIn(3)
+            assert(zoomCount == 4 and rendered("Mausrad hoch"))
+            tick(1.1)
+            keyState.LCTRL = true
             CameraZoomIn(1)
             assert(zoomCount == 5 and not rendered("Mausrad hoch"))
+            keyState.LCTRL, keyState.PAGEUP = false, false
+            nativeOptions.InputMonitor_showMouse:SetValue(false)
+            CameraZoomIn(1)
+            assert(zoomCount == 6 and not rendered("Mausrad hoch"))
             nativeOptions.InputMonitor_showMouse:SetValue(true)
             SlashCmdList.INPUTMONITOR("place mouse")
             local picker = InputMonitorPositionPicker
             picker.scripts.OnMouseWheel(picker, 1)
             assert(rendered("Mausrad hoch"))
+        """)
+
+    def test_country_layouts_map_abnt2_iso_greek_punctuation_and_devanagari(self):
+        self.lua.execute(r"""
+            fire("ADDON_LOADED", "InputMonitor")
+            local layout = nativeOptions.InputMonitor_keyboardLayout
+            layout:SetValue("br")
+            for _, key in ipairs({"OEM_102", [[\]]}) do
+                press("OnKeyDown", key)
+                assert(deviceCell([[\]], true))
+                press("OnKeyUp", key)
+                tick(0.3)
+            end
+            layout:SetValue("gr")
+            press("OnKeyDown", "Q")
+            assert(deviceCell(";", true) and not deviceCell("΄", true))
+            press("OnKeyUp", "Q")
+            tick(0.3)
+            for _, key in ipairs({";", "SEMICOLON", "OEM_1"}) do
+                press("OnKeyDown", key)
+                assert(deviceCell("΄", true) and not deviceCell(";", true))
+                press("OnKeyUp", key)
+                tick(0.3)
+            end
+            layout:SetValue("in")
+            press("OnKeyDown", "Z")
+            assert(deviceCell("ॆ", true))
+        """)
+
+    def test_unknown_device_effect_uses_classic_fallback(self):
+        self.lua.execute("""
+            local texture = CreateFrame("Frame")
+            addonNamespace.RenderDeviceEffect({effectTexture = texture}, "unknown", 0)
+            assert(not texture:IsVisible())
         """)
 
     def test_special_keys_have_readable_labels_and_stale_control_releases(self):
@@ -1253,10 +1416,11 @@ class InputMonitorTests(unittest.TestCase):
             assert(deviceCell("Num") and keyboard.width == fullWidth)
         """)
 
-    def test_open_menus_are_above_devices_and_leave_scrolling_text_on_top(self):
+    def test_open_menus_are_above_all_overlays(self):
         self.lua.execute("""
             fire("ADDON_LOADED", "InputMonitor")
-            local devices = { InputMonitorOverlay, InputMonitorMouseOverlay, InputMonitorControllerOverlay }
+            local devices = { InputMonitorOverlay, InputMonitorMouseOverlay,
+                InputMonitorControllerOverlay, InputMonitorScrollLayer }
             for _, device in ipairs(devices) do assert(device.strata == "TOOLTIP") end
             GameMenuFrame:Show()
             tick(0.01)
@@ -1267,7 +1431,6 @@ class InputMonitorTests(unittest.TestCase):
             for _, device in ipairs(devices) do
                 assert(device:IsVisible() and device.strata == "MEDIUM")
             end
-            assert(InputMonitorScrollLayer.strata == "TOOLTIP")
             SettingsPanel:Close()
             GameMenuFrame:Show()
             tick(0.01)

@@ -80,7 +80,7 @@ for _, id in ipairs({ "forged", "press", "mark" }) do effects[id].blend = "BLEND
 addon.DeviceEffects, addon.DeviceEffectOrder = effects, effectOrder
 
 function addon.RenderDeviceEffect(cell, id, now)
-    local effect = effects[id]
+    local effect = effects[id] or effects.classic
     local texture = cell.effectTexture
     if not effect.atlas then
         if texture then texture:Hide() end
