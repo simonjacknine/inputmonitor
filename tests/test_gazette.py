@@ -1,4 +1,5 @@
 """Check the optional Gazette integration with the same Lua version as WoW."""
+import json
 from pathlib import Path
 import unittest
 
@@ -6,6 +7,7 @@ from lupa.lua51 import LuaRuntime
 
 ADDON = Path(__file__).resolve().parents[1] / "InputMonitor"
 TOC = (ADDON / "InputMonitor.toc").read_text(encoding="utf-8").splitlines()
+LEDGER = json.loads((ADDON.parent / ".gazette/InputMonitor.json").read_text(encoding="utf-8"))
 
 
 class GazetteTests(unittest.TestCase):
@@ -17,6 +19,18 @@ class GazetteTests(unittest.TestCase):
         lua.execute('assert(loadstring(...))("InputMonitor", {})',
                     (ADDON / "GazetteProvider.lua").read_text(encoding="utf-8"))
         return lua
+
+    def check_translation(self, provider, language):
+        history = provider.getReleases(None)
+        self.assertEqual(len(history), len(LEDGER["entries"]))
+        for index, entry in enumerate(LEDGER["entries"], start=1):
+            release = history[index]
+            notes = entry["notes"][language]
+            self.assertEqual((release.id, release.version), (entry["id"], entry["version"]))
+            self.assertEqual(release.date, notes["date"])
+            self.assertEqual(release.headline, notes.get("headline"))
+            changes = [dict(release.changes[i]) for i in range(1, len(release.changes) + 1)]
+            self.assertEqual(changes, notes["changes"])
 
     def test_toc_and_localized_history_in_both_load_orders(self):
         self.assertIn("## X-AddonGazette: 1", TOC)
@@ -50,6 +64,7 @@ class GazetteTests(unittest.TestCase):
                     self.assertEqual(p.currentVersion, version)
                     self.assertEqual(p.profile.locale, language)
                     self.assertTrue(p.profile.refreshLocale)
+                    self.check_translation(p, language)
                     lua.execute("""
                         local history = provider.getReleases(nil)
                         for id, version in ipairs({"1.1.1", "1.1.2", "1.1.3", "1.1.4", "1.1.5"}) do

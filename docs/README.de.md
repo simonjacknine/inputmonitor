@@ -50,4 +50,4 @@ Gib bei einer [Fehlermeldung](https://github.com/simonjacknine/inputmonitor/issu
 
 ## Projekt
 
-[Roadmap](../Roadmap.md) · [Release-Anleitung (Englisch)](releasing.md) · [GNU GPL v3](../LICENSE)
+[Versionshinweise](../CHANGELOG.de.md) · [Roadmap](../Roadmap.md) · [Release-Anleitung (Englisch)](releasing.md) · [GNU GPL v3](../LICENSE)

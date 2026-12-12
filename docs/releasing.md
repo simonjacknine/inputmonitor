@@ -2,9 +2,21 @@
 
 ## Update Addon Gazette notes
 
-When changing the TOC version, append a matching `release` in [GazetteProvider.lua](../InputMonitor/GazetteProvider.lua). Use the next numeric ID and keep previous records unchanged. Supply the headline and each change in English, German, French and Spanish, in that order. Use `new`, `improved`, `fixed` or `important`. The provider generates plain text for older receivers.
+The [Addon Gazette generator](https://github.com/simonjacknine/addongazette/blob/f592def4ff6ef4ae81dc661616c2d2fd21907d62/docs/GENERATION.md) reads Markdown so the ZIP can be verified while the GitHub release is still a draft.
 
-Run the [Gazette validator](https://github.com/simonjacknine/addongazette/blob/main/docs/VALIDATION.md) from the repository root with `gazette validate InputMonitor/GazetteProvider.lua --toc InputMonitor/InputMonitor.toc --locale enUS`. Repeat for `deDE`, `frFR`, `esES` and `esMX`. Use `--previous` to compare against the last published provider once available.
+1. Update `## Version` in [InputMonitor.toc](../InputMonitor/InputMonitor.toc). Add a new section at the top of the [English](../CHANGELOG.md), [German](../CHANGELOG.de.md), [French](../CHANGELOG.fr.md) and [Spanish](../CHANGELOG.es.md) changelogs.
+2. Use the same `## [X.Y.Z] - YYYY-MM-DD` heading in all four files. Group translated bullets under `### Added`, `### Changed`, `### Fixed` or `### Important`. Keep the section names in English.
+3. From the repository root, run the commands below. Use Python 3.12 with a virtual environment activated, Node.js 24 and a checkout of Addon Gazette at the revision pinned in [release-assets.yml](../.github/workflows/release-assets.yml). Adjust the CLI path for your checkout.
+
+```sh
+python3 -m pip install 'lupa==2.8'
+python3 tools/update_gazette.py --cli /path/to/addongazette/tools/gazette
+python3 -m unittest discover -s tests
+```
+
+Review and commit the TOC, four changelogs, generated [GazetteProvider.lua](../InputMonitor/GazetteProvider.lua) and [ID ledger](../.gazette/InputMonitor.json) together. The ledger preserves IDs 1–5 and the original translations imported from v1.1.5. These snapshots take precedence over Markdown for those releases. Keep published entries unchanged and never reinitialize the ledger. The helper maps `esMX` to `esES` after generation. Other unsupported locales use English.
+
+Pull requests, pushes to `main` and manual runs regenerate the provider, check for uncommitted differences, run the tests and verify the provider and TOC in the final ZIP. Only a tag push can attach files to a release draft.
 
 ## GitHub release
 
@@ -13,7 +25,7 @@ Run the [Gazette validator](https://github.com/simonjacknine/addongazette/blob/m
 3. Push that tag to GitHub at the same commit, after saving the draft. The tag must contain `.github/workflows/release-assets.yml`.
 4. Wait for **Build GitHub release assets** and check the draft has both `InputMonitor-<version>.zip` and `SHA256SUMS.txt`. Then publish the draft manually.
 
-The workflow accepts `vX.Y.Z` and `vX.Y.Z-hotfix`, and the numeric part must match the TOC. On a failed run, inspect the draft and assets before retrying; the workflow never replaces uploaded assets. GitHub's built-in source archives are not the addon ZIP.
+The workflow accepts `vX.Y.Z` and `vX.Y.Z-hotfix`, and the numeric part must match the TOC. A hotfix uses the same Gazette ID and notes as the numeric version. The ZIP filename retains the suffix. Inspect the draft and assets before retrying a failed run because the workflow never replaces uploaded assets. GitHub's built-in source archives are not the addon ZIP.
 
 ## Automatic CurseForge upload
 

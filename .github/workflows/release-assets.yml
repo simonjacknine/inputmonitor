@@ -1,14 +1,17 @@
 name: Build GitHub release assets
 
 on:
+  workflow_dispatch:
+  pull_request:
   push:
+    branches: [main]
     tags: ['v[0-9]*.[0-9]*.[0-9]*']
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
-  group: release-assets-${{ github.ref_name }}
+  group: release-assets-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -16,9 +19,56 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Stage the TOC and check the release tag
+        id: release
+        run: |
+          set -euo pipefail
+          toc=InputMonitor/InputMonitor.toc
+          version=$(sed -n 's/^## Version: //p' "$toc" | tr -d '\r')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
+            [[ "${GITHUB_REF_NAME%-hotfix}" == "$tag" ]]
+            tag="$GITHUB_REF_NAME"
+          fi
+          mkdir "$RUNNER_TEMP/gazette-build"
+          cp "$toc" "$RUNNER_TEMP/gazette-build/"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "archive=dist/InputMonitor-${tag#v}.zip" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Generate and validate all four Gazette translations
+        id: gazette
+        uses: simonjacknine/addongazette@f592def4ff6ef4ae81dc661616c2d2fd21907d62
+        with:
+          mode: generate
+          source: changelog
+          tag: ${{ steps.release.outputs.version }}
+          toc: ${{ runner.temp }}/gazette-build/InputMonitor.toc
+          previous: InputMonitor/GazetteProvider.lua
+          id-strategy: sequence
+          state: .gazette/InputMonitor.json
+          changelog: CHANGELOG.md
+          content-locale: enUS
+          translations: |
+            deDE=CHANGELOG.de.md
+            frFR=CHANGELOG.fr.md
+            esES=CHANGELOG.es.md
+      - name: Apply the Spanish locale alias and check the committed files
+        env:
+          GENERATED: ${{ steps.gazette.outputs.provider-path }}
+        run: |
+          python3 tools/update_gazette.py --generated "$GENERATED"
+          git diff --exit-code -- .gazette/InputMonitor.json InputMonitor/GazetteProvider.lua
       - name: Run Input Monitor tests
         run: |
           python3 -m venv "$RUNNER_TEMP/input-monitor-venv"
@@ -26,12 +76,41 @@ jobs:
           "$RUNNER_TEMP/input-monitor-venv/bin/python" -m unittest discover -s tests
       - name: Build and verify installable ZIP and checksum
         env:
-          RELEASE_TAG: ${{ github.ref_name }}
+          RELEASE_TAG: ${{ steps.release.outputs.tag }}
         run: python3 tools/package_release.py "$RELEASE_TAG" dist
+      - name: Verify the packaged Gazette provider and TOC
+        uses: simonjacknine/addongazette@f592def4ff6ef4ae81dc661616c2d2fd21907d62
+        with:
+          mode: verify-zip
+          toc: InputMonitor/InputMonitor.toc
+          archive: ${{ steps.release.outputs.archive }}
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: inputmonitor-release
+          path: |
+            dist/InputMonitor-*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+
+  attach:
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: inputmonitor-release
+          path: dist
       - name: Attach packages to existing draft
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.ref_name }}
+        working-directory: dist
         run: |
-          test "$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft)" = true
-          gh release upload "$RELEASE_TAG" dist/*.zip dist/SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          test "$(gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" = true
+          gh release upload "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" "InputMonitor-${RELEASE_TAG#v}.zip" SHA256SUMS.txt
