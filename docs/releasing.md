@@ -1,5 +1,13 @@
 # Releasing Input Monitor
 
+## Update Addon Gazette notes
+
+When changing the TOC version, append a matching `release` in [GazetteProvider.lua](../InputMonitor/GazetteProvider.lua). Use the next numeric ID and keep previous records unchanged. Supply the headline and each change in English, German, French and Spanish, in that order. Use `new`, `improved`, `fixed` or `important`. The provider generates plain text for older receivers.
+
+Run the [Gazette validator](https://github.com/simonjacknine/addongazette/blob/main/docs/VALIDATION.md) from the repository root with `gazette validate InputMonitor/GazetteProvider.lua --toc InputMonitor/InputMonitor.toc --locale enUS`. Repeat for `deDE`, `frFR`, `esES` and `esMX`. Use `--previous` to compare against the last published provider once available.
+
+## GitHub release
+
 1. Merge the changes for the new version into `main`, including the version in `InputMonitor/InputMonitor.toc`.
 2. Save an unpublished GitHub release draft for a new tag such as `v1.1.2`, with the player-facing notes. Do not publish it yet.
 3. Push that tag to GitHub at the same commit, after saving the draft. The tag must contain `.github/workflows/release-assets.yml`.

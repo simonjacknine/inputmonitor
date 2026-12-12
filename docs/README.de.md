@@ -22,6 +22,12 @@ Installiere **Input Monitor** über [CurseForge](https://www.curseforge.com/wow/
 
 **So zeigst du nur die Laufschrift an.** Lass unter **Eingabequellen** die **Tastatur** aktiviert. Schalte die **Geräteansicht** aus und **Scrolling Combat Text** ein. Aktiviere **Tastenkombinationen anzeigen** und schließe die Einstellungen. Halte Strg gedrückt und tippe G an. Sobald du G loslässt, erscheint die Kombination. Mit `/inputmonitor place text` verschiebst du die Laufschrift.
 
+## Versionshinweise in Addon Gazette
+
+Auf WoW Forever kannst du [Addon Gazette](https://github.com/simonjacknine/addongazette) zusätzlich zu InputMonitor installieren, um Versionshinweise im Spiel zu lesen. Öffne mit `/gazette` den Katalog und wähle den Stern neben **InputMonitor**, um die **Daily News** zu abonnieren.
+
+Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deutsch, Englisch, Französisch und Spanisch bleibt dein Lesestatus erhalten. Mit `/gazette check InputMonitor` prüfst du den Import. Gazette erhält ausschließlich die mitgelieferten Versionshinweise und Katalogdaten. InputMonitor funktioniert auch ohne Gazette.
+
 ## Chatbefehle
 
 | Befehl | Funktion |
