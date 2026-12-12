@@ -6,6 +6,7 @@
 ## Notes-esES: Muestra las pulsaciones del teclado, el ratón y el mando.
 ## Notes-esMX: Muestra las pulsaciones del teclado, el ratón y el mando.
 ## Version: 1.1.4
+## X-AddonGazette: 1
 ## SavedVariables: InputMonitorDB, NextHelperDB
 
 Locales.lua
@@ -16,3 +17,4 @@ Devices.lua
 ScrollLayout.lua
 Positions.lua
 Core.lua
+GazetteProvider.lua

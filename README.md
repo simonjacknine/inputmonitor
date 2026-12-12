@@ -22,6 +22,12 @@ Install **Input Monitor** through [CurseForge](https://www.curseforge.com/wow/ad
 
 **Try a captions-only setup.** Leave **Keyboard** enabled under **Input sources**, turn off **Device overlay** and enable **Scrolling Combat Text**. With **Show combinations** enabled, close the settings, hold Ctrl and tap G. The combination appears when you release G. Use `/inputmonitor place text` to move it.
 
+## Patch notes in Addon Gazette
+
+On WoW Forever, install [Addon Gazette](https://github.com/simonjacknine/addongazette) alongside InputMonitor to browse patch notes in the game. Open `/gazette` and select the star next to **InputMonitor** to subscribe to Daily News.
+
+Gazette 1.0.0 supports filtering by change type and keeps your read status when you switch between English, German, French and Spanish. Run `/gazette check InputMonitor` to check the import. The integration shares only bundled release notes and catalog details. InputMonitor works on its own without Gazette.
+
 ## Chat commands
 
 | Command | Action |
