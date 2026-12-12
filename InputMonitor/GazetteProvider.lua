@@ -108,6 +108,21 @@ release(4, "1.1.4", "2026-12-12", text(
         "La detección de entradas se pausa al desactivar la vista de dispositivos y el texto flotante."),
 })
 
+release(5, "1.1.5", "2026-12-12", text(
+    "Patch notes in Addon Gazette", "Versionshinweise in Addon Gazette",
+    "Notes de version dans Addon Gazette", "Notas de versión en Addon Gazette"), {
+    change("new",
+        "Browse InputMonitor updates in /gazette on WoW Forever. Select the star next to InputMonitor to subscribe to Daily News.",
+        "Lies die InputMonitor-Updates auf WoW Forever mit /gazette. Wähle den Stern neben InputMonitor, um die Daily News zu abonnieren.",
+        "Sur WoW Forever, consultez les mises à jour avec /gazette. Sélectionnez l’étoile à côté d’InputMonitor pour vous abonner aux Daily News.",
+        "En WoW Forever, consulta las novedades con /gazette. Selecciona la estrella junto a InputMonitor para suscribirte a Daily News."),
+    change("new",
+        "Filter changes by type in Gazette 1.0.0. Switching between English, German, French and Spanish preserves your read status.",
+        "Filtere in Gazette 1.0.0 nach Änderungstyp. Beim Wechsel zwischen Deutsch, Englisch, Französisch und Spanisch bleibt dein Lesestatus erhalten.",
+        "Filtrez les changements par type dans Gazette 1.0.0. Le passage entre le français, l’anglais, l’allemand et l’espagnol conserve votre statut de lecture.",
+        "Filtra los cambios por tipo en Gazette 1.0.0. Al cambiar entre español, inglés, alemán y francés se conserva el estado de lectura."),
+})
+
 local provider = {
     schemaVersion = 1,
     currentReleaseId = installed.id,
