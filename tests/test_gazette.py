@@ -52,7 +52,7 @@ class GazetteTests(unittest.TestCase):
                     self.assertTrue(p.profile.refreshLocale)
                     lua.execute("""
                         local history = provider.getReleases(nil)
-                        for id, version in ipairs({"1.1.1", "1.1.2", "1.1.3", "1.1.4"}) do
+                        for id, version in ipairs({"1.1.1", "1.1.2", "1.1.3", "1.1.4", "1.1.5"}) do
                             assert(history[id].id == id and history[id].version == version)
                         end
                         for i, release in ipairs(history) do
