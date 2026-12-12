@@ -1,0 +1,458 @@
+{
+  "addon": "InputMonitor",
+  "checksum": "e6d5e2f86c611ca2f6001e1b29b7b92544880b2ae71080b381426cc089a355d1",
+  "entries": [
+    {
+      "id": 1,
+      "legacy": true,
+      "notes": {
+        "deDE": {
+          "changes": [
+            {
+              "text": "InputMonitor unterstützt jetzt Mists of Pandaria Classic 5.5.4.",
+              "type": "new"
+            },
+            {
+              "text": "Kleine Stickbewegungen an der Totzone erzeugen keine doppelten Texte mehr.",
+              "type": "fixed"
+            },
+            {
+              "text": "Sichtbare Anzeigen fragen die Mausposition gemeinsam ab. Ausgeblendete Anzeigen überspringen die Positionsberechnung.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "MoP Classic und Controller-Sticks",
+          "locale": "deDE"
+        },
+        "enUS": {
+          "changes": [
+            {
+              "text": "InputMonitor now supports Mists of Pandaria Classic 5.5.4.",
+              "type": "new"
+            },
+            {
+              "text": "Small stick movements near the dead zone no longer repeat captions.",
+              "type": "fixed"
+            },
+            {
+              "text": "Visible overlays share one cursor lookup per frame. Hidden overlays skip position updates.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "MoP Classic and controller sticks",
+          "locale": "enUS"
+        },
+        "esES": {
+          "changes": [
+            {
+              "text": "InputMonitor ahora es compatible con Mists of Pandaria Classic 5.5.4.",
+              "type": "new"
+            },
+            {
+              "text": "Los movimientos leves de la palanca cerca de la zona muerta ya no repiten el texto.",
+              "type": "fixed"
+            },
+            {
+              "text": "Las vistas visibles comparten la posición del cursor. Las vistas ocultas omiten los cálculos de posición.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "MoP Classic y palancas del mando",
+          "locale": "esES"
+        },
+        "frFR": {
+          "changes": [
+            {
+              "text": "InputMonitor prend désormais en charge Mists of Pandaria Classic 5.5.4.",
+              "type": "new"
+            },
+            {
+              "text": "Les petits mouvements du stick près de la zone morte ne répètent plus le texte.",
+              "type": "fixed"
+            },
+            {
+              "text": "Les affichages visibles partagent la position du curseur. Les affichages masqués ignorent les mises à jour de position.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "MoP Classic et sticks de manette",
+          "locale": "frFR"
+        }
+      },
+      "sha256": {
+        "deDE": "d3c6b89a51b2d2de713e64e6199f01ec7a3bd604fd98d5b7e454b098c0d563a4",
+        "enUS": "7f78d35920b02a5501e7eb9941f7fbba082d62ec40334d099bfe6660fcfae3f7",
+        "esES": "3e69d670e29b6d55ec4a71eeadc372ff5ca676980dbddabe99ef7e11e5631ac2",
+        "frFR": "332d0bd3174b3a430c61f80713a10f243e80a50a5f3d715030c06eaf9ed43125"
+      },
+      "version": "1.1.1"
+    },
+    {
+      "id": 2,
+      "legacy": true,
+      "notes": {
+        "deDE": {
+          "changes": [
+            {
+              "text": "Das Release-ZIP enthält den Ordner InputMonitor zum direkten Entpacken nach Interface/AddOns.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "Installierbares ZIP-Paket",
+          "locale": "deDE"
+        },
+        "enUS": {
+          "changes": [
+            {
+              "text": "The release ZIP contains the InputMonitor folder ready to extract into Interface/AddOns.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "Installable ZIP",
+          "locale": "enUS"
+        },
+        "esES": {
+          "changes": [
+            {
+              "text": "El ZIP contiene la carpeta InputMonitor para extraerla directamente en Interface/AddOns.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "Archivo ZIP listo para instalar",
+          "locale": "esES"
+        },
+        "frFR": {
+          "changes": [
+            {
+              "text": "L’archive ZIP contient le dossier InputMonitor à extraire directement dans Interface/AddOns.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-09",
+          "headline": "Archive ZIP prête à installer",
+          "locale": "frFR"
+        }
+      },
+      "sha256": {
+        "deDE": "e3464a66b42a2dc7683fef6a58c2afd1c8773f81f71e36bd35122744b307e7cf",
+        "enUS": "1ba9ead8a8c361963203ee8703bd0dec142624915e3ca9b6776fd67996d609f6",
+        "esES": "faa38151003fb2ac27aa3c5df4ea90fd0db1fbad4028ec26b2e29394f725770c",
+        "frFR": "f0a7402eff1f398fe1c9c52af8d6f838fdbc0436ba3c669adc37579e67aeac49"
+      },
+      "version": "1.1.2"
+    },
+    {
+      "id": 3,
+      "legacy": true,
+      "notes": {
+        "deDE": {
+          "changes": [
+            {
+              "text": "Im Kampf bleiben die Einstellungen geschlossen. Die Laufschrift bleibt hinter den Optionen und dem Esc-Menü.",
+              "type": "fixed"
+            },
+            {
+              "text": "Die Layouts für ABNT2, Griechisch und Hindi InScript sind korrigiert. Fehlende Mausradtexte erscheinen wieder.",
+              "type": "fixed"
+            },
+            {
+              "text": "Deaktivierte Geräte erfassen keine Eingaben mehr. Unvollständige Controller-Daten werden abgefangen.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-11",
+          "headline": "Kampf, Menüs und Tastaturlayouts",
+          "locale": "deDE"
+        },
+        "enUS": {
+          "changes": [
+            {
+              "text": "Settings stay closed during combat. Captions stay behind the Options and Escape menus.",
+              "type": "fixed"
+            },
+            {
+              "text": "Corrected the Brazilian ABNT2, Greek and Hindi InScript layouts and restored missing mouse wheel captions.",
+              "type": "fixed"
+            },
+            {
+              "text": "Disabled devices stop listening for input. Incomplete controller data is handled safely.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-11",
+          "headline": "Combat, menus and keyboard layouts",
+          "locale": "enUS"
+        },
+        "esES": {
+          "changes": [
+            {
+              "text": "Los ajustes permanecen cerrados en combate. El texto se mantiene detrás de los menús de opciones y Escape.",
+              "type": "fixed"
+            },
+            {
+              "text": "Se corrigieron los teclados ABNT2 brasileño, griego e hindi InScript. Vuelven a aparecer los textos de la rueda del ratón.",
+              "type": "fixed"
+            },
+            {
+              "text": "Los dispositivos desactivados dejan de registrar entradas. Se admiten datos incompletos del mando.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-11",
+          "headline": "Combate, menús y teclados",
+          "locale": "esES"
+        },
+        "frFR": {
+          "changes": [
+            {
+              "text": "Les options restent fermées en combat. Le texte défilant reste derrière les menus Options et Échap.",
+              "type": "fixed"
+            },
+            {
+              "text": "Correction des claviers ABNT2 brésilien, grec et hindi InScript. Les indications de la molette sont de retour.",
+              "type": "fixed"
+            },
+            {
+              "text": "Les appareils désactivés ne captent plus de saisies. Les données de manette incomplètes sont prises en charge.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-11",
+          "headline": "Combat, menus et claviers",
+          "locale": "frFR"
+        }
+      },
+      "sha256": {
+        "deDE": "b63079e4e7114b9ae5815c760659e7fe0e10d7418c8e086bfe39090ae2493cfd",
+        "enUS": "9b98fc49776d4adf80ad7e929f8cfcc61cc6a54fd07e22b758eae062a577f682",
+        "esES": "a9966e15eae0d9a61a6925105340c9596760d99ff96962ee18b0f77c939c1e1a",
+        "frFR": "17a86b88d278a91eb7387404f8e3926449be5286dda58ec10b56c2716d123d91"
+      },
+      "version": "1.1.3"
+    },
+    {
+      "id": 4,
+      "legacy": true,
+      "notes": {
+        "deDE": {
+          "changes": [
+            {
+              "text": "Fünf Textbahnen trennen schnelle Eingaben und lange Kombinationen in allen vier Laufrichtungen.",
+              "type": "improved"
+            },
+            {
+              "text": "Anzeigen an derselben Mauszeiger-Ecke gruppieren sich. Beim Zurücksetzen gelten wieder die Standardpositionen.",
+              "type": "fixed"
+            },
+            {
+              "text": "Der Wechsel zwischen Controller-Tasten erzeugt keine falschen Kombinationen mehr. Xbox- und PlayStation-Tasten überlappen sich nicht mehr.",
+              "type": "fixed"
+            },
+            {
+              "text": "Sind Geräteansicht und Laufschrift ausgeschaltet, pausiert die Eingabeerfassung.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Lesbare Laufschrift und Controller-Eingaben",
+          "locale": "deDE"
+        },
+        "enUS": {
+          "changes": [
+            {
+              "text": "Five lanes keep rapid inputs and long combinations apart in all four scroll directions.",
+              "type": "improved"
+            },
+            {
+              "text": "Displays at the same cursor corner now group together. Resetting positions restores the default coordinates.",
+              "type": "fixed"
+            },
+            {
+              "text": "Switching controller buttons no longer creates false combinations. Xbox and PlayStation buttons no longer overlap.",
+              "type": "fixed"
+            },
+            {
+              "text": "Input monitoring pauses when both the device overlay and scrolling text are off.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Clearer captions and controller input",
+          "locale": "enUS"
+        },
+        "esES": {
+          "changes": [
+            {
+              "text": "Cinco carriles separan las entradas rápidas y las combinaciones largas en las cuatro direcciones.",
+              "type": "improved"
+            },
+            {
+              "text": "Las vistas en la misma esquina del cursor se agrupan. Al restablecer las posiciones se recuperan las coordenadas predeterminadas.",
+              "type": "fixed"
+            },
+            {
+              "text": "Cambiar de botón ya no genera combinaciones falsas. Los botones de Xbox y PlayStation ya no se superponen.",
+              "type": "fixed"
+            },
+            {
+              "text": "La detección de entradas se pausa al desactivar la vista de dispositivos y el texto flotante.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Texto más legible y controles del mando",
+          "locale": "esES"
+        },
+        "frFR": {
+          "changes": [
+            {
+              "text": "Cinq couloirs séparent les saisies rapides et les longues combinaisons dans les quatre sens de défilement.",
+              "type": "improved"
+            },
+            {
+              "text": "Les affichages placés au même coin du curseur sont regroupés. La réinitialisation rétablit les positions par défaut.",
+              "type": "fixed"
+            },
+            {
+              "text": "Passer d’un bouton à un autre ne crée plus de fausse combinaison. Les boutons Xbox et PlayStation ne se chevauchent plus.",
+              "type": "fixed"
+            },
+            {
+              "text": "La détection des saisies est suspendue lorsque les appareils et le texte défilant sont masqués.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Texte plus lisible et commandes de la manette",
+          "locale": "frFR"
+        }
+      },
+      "sha256": {
+        "deDE": "541729edd04b423870e620b4f1d03d6b8dc9b81355f6a366330c6d5c385aa0f9",
+        "enUS": "0fe48bc9f30b30f5056ed002f475e2c22a26789432f763e3f6c26c9d5a8ef7a4",
+        "esES": "1163e9a8b69b5fa6ab3858f5aee88959df8659198ebbdf45b7164f3fc02c26d9",
+        "frFR": "b425d4b6f551dbfee2a443610386b02759b5218bcaa18465a63a941302359540"
+      },
+      "version": "1.1.4"
+    },
+    {
+      "id": 5,
+      "legacy": true,
+      "notes": {
+        "deDE": {
+          "changes": [
+            {
+              "text": "Lies die InputMonitor-Updates auf WoW Forever mit /gazette. Wähle den Stern neben InputMonitor, um die Daily News zu abonnieren.",
+              "type": "new"
+            },
+            {
+              "text": "Filtere in Gazette 1.0.0 nach Änderungstyp. Beim Wechsel zwischen Deutsch, Englisch, Französisch und Spanisch bleibt dein Lesestatus erhalten.",
+              "type": "new"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Versionshinweise in Addon Gazette",
+          "locale": "deDE"
+        },
+        "enUS": {
+          "changes": [
+            {
+              "text": "Browse InputMonitor updates in /gazette on WoW Forever. Select the star next to InputMonitor to subscribe to Daily News.",
+              "type": "new"
+            },
+            {
+              "text": "Filter changes by type in Gazette 1.0.0. Switching between English, German, French and Spanish preserves your read status.",
+              "type": "new"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Patch notes in Addon Gazette",
+          "locale": "enUS"
+        },
+        "esES": {
+          "changes": [
+            {
+              "text": "En WoW Forever, consulta las novedades con /gazette. Selecciona la estrella junto a InputMonitor para suscribirte a Daily News.",
+              "type": "new"
+            },
+            {
+              "text": "Filtra los cambios por tipo en Gazette 1.0.0. Al cambiar entre español, inglés, alemán y francés se conserva el estado de lectura.",
+              "type": "new"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Notas de versión en Addon Gazette",
+          "locale": "esES"
+        },
+        "frFR": {
+          "changes": [
+            {
+              "text": "Sur WoW Forever, consultez les mises à jour avec /gazette. Sélectionnez l’étoile à côté d’InputMonitor pour vous abonner aux Daily News.",
+              "type": "new"
+            },
+            {
+              "text": "Filtrez les changements par type dans Gazette 1.0.0. Le passage entre le français, l’anglais, l’allemand et l’espagnol conserve votre statut de lecture.",
+              "type": "new"
+            }
+          ],
+          "date": "2026-12-12",
+          "headline": "Notes de version dans Addon Gazette",
+          "locale": "frFR"
+        }
+      },
+      "sha256": {
+        "deDE": "84bb110b6871eef8069e3a42a13b61ac8441e75844f7d456a63dcd256c64ec74",
+        "enUS": "16928003507d1be7bae1d7646536163343f84012cba2b8eaeb93c8987f3083f5",
+        "esES": "644c9fbd8a2b78142a1304d763750ae5385aec7eb20f64a9b2b41f04e20d6488",
+        "frFR": "c3ecb44cb61887c172f03938e0afb4571f6d9e8c9b49555e9e9f943ff85e296c"
+      },
+      "version": "1.1.5"
+    }
+  ],
+  "fallback": "enUS",
+  "languages": [
+    "deDE",
+    "enUS",
+    "esES",
+    "frFR"
+  ],
+  "profiles": {
+    "deDE": {
+      "author": "SimonJackNine",
+      "category": "interface",
+      "description": "Zeigt Eingaben von Tastatur, Maus und Controller auf Gerätegrafiken oder als Laufschrift.",
+      "locale": "deDE",
+      "title": "InputMonitor"
+    },
+    "enUS": {
+      "author": "SimonJackNine",
+      "category": "interface",
+      "description": "Show keyboard, mouse and controller inputs as device highlights or scrolling text.",
+      "locale": "enUS",
+      "title": "InputMonitor"
+    },
+    "esES": {
+      "author": "SimonJackNine",
+      "category": "interface",
+      "description": "Muestra las entradas del teclado, el ratón y el mando en las vistas de dispositivos o como texto flotante.",
+      "locale": "esES",
+      "title": "InputMonitor"
+    },
+    "frFR": {
+      "author": "SimonJackNine",
+      "category": "interface",
+      "description": "Affiche les saisies du clavier, de la souris et de la manette sur les appareils ou en texte défilant.",
+      "locale": "frFR",
+      "title": "InputMonitor"
+    }
+  },
+  "schema": 1,
+  "strategy": "sequence"
+}

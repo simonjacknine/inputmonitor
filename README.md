@@ -50,4 +50,4 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 
 ## Project
 
-[Roadmap (German)](Roadmap.md) · [Release guide](docs/releasing.md) · [GNU GPL v3](LICENSE)
+[Changelog](CHANGELOG.md) · [Roadmap (German)](Roadmap.md) · [Release guide](docs/releasing.md) · [GNU GPL v3](LICENSE)
