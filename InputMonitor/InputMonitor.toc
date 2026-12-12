@@ -5,7 +5,7 @@
 ## Notes-frFR: Affiche les touches du clavier, de la souris et de la manette.
 ## Notes-esES: Muestra las pulsaciones del teclado, el ratón y el mando.
 ## Notes-esMX: Muestra las pulsaciones del teclado, el ratón y el mando.
-## Version: 1.1.3
+## Version: 1.1.4
 ## SavedVariables: InputMonitorDB, NextHelperDB
 
 Locales.lua
@@ -13,5 +13,6 @@ KeyboardLayouts.lua
 DeviceVisuals.lua
 MouseSkins.lua
 Devices.lua
+ScrollLayout.lua
 Positions.lua
 Core.lua

@@ -4,16 +4,13 @@ local SAMPLE_INTERVAL = 0.025
 local STICK_ENGAGE_THRESHOLD = 0.25
 local STICK_RELEASE_THRESHOLD = 0.20
 local MAX_SCROLL_TEXTS = 36
-local SCROLL_DISTANCE = 96
 local DEFAULT_TRANSPARENCY = 30
 local DEFAULT_SCROLL_TEXT_COLOR = "FFFFFFFF"
 local DEFAULT_SCROLL_BACKGROUND_COLOR = "FF090E16"
 local DEFAULT_DIRECTION = "up"
 local DEFAULT_FADE = 1
 local MIN_FADE, MAX_FADE = 0.3, 3
-local LANES = { 0, -1, 1, -2, 2 }
 local HOLD_DELAY = 0.3
-local WOBBLE_SPEED = 7 * 2 * math.pi
 
 local mouseLabels = {
     LeftButton = L.mouseLeft,
@@ -21,9 +18,10 @@ local mouseLabels = {
     MiddleButton = L.mouseMiddle,
 }
 local keyLabels = {
-    LSHIFT = "Shift L", RSHIFT = "Shift R", SHIFT = "Shift",
-    LCTRL = "Ctrl L", RCTRL = "Ctrl R", CTRL = "Ctrl",
-    LALT = "Alt L", RALT = "Alt R",
+    LSHIFT = L.shift .. " L", RSHIFT = L.shift .. " R", SHIFT = L.shift,
+    LCTRL = L.ctrl .. " L", RCTRL = L.ctrl .. " R", CTRL = L.ctrl,
+    LALT = "Alt L", RALT = "AltGr", ALT = "Alt",
+    LMETA = "Win L", RMETA = "Win R", META = "Win",
     SPACE = L.space, ESCAPE = "Esc", BACKSPACE = L.backspace,
     UP = L.up, DOWN = L.down, LEFT = L.left, RIGHT = L.right,
 }
@@ -88,14 +86,19 @@ local db, overlay, scrollLayer, category, board, positions
 local displayFrames = {}
 local settings = {}
 local optionPages = {}
-local lane = 0
+local scrollLayout
+local previews = {}
 local detectedStyle, lastPadID, lastPadName, lastPadLabels = "xbox"
 local scrollFontColor, scrollBackgroundColor
 local inputFrame = CreateFrame("Frame")
 inputFrame:RegisterEvent("ADDON_LOADED")
 
+local function hasOutput()
+    return not db.hidden and (db.showDeviceOverlay or db.showScrollingText)
+end
+
 local function updateInputListeners()
-    local enabled = not db.hidden
+    local enabled = hasOutput()
     local mouseListener = enabled and db.showMouse and inputFrame.RegisterEvent or inputFrame.UnregisterEvent
     mouseListener(inputFrame, "GLOBAL_MOUSE_DOWN")
     mouseListener(inputFrame, "GLOBAL_MOUSE_UP")
@@ -133,32 +136,31 @@ local function refreshScrollStyle()
     scrollFontColor = db.useCustomScrollColor and CreateColorFromHexString(db.scrollTextColor) or nil
     scrollBackgroundColor = CreateColorFromHexString(db.scrollBackgroundColor)
     for _, entry in ipairs(activeTexts) do applyScrollStyle(entry) end
-    for _, inputs in pairs(heldInputs) do
-        for _, input in pairs(inputs) do
-            if input.preview then applyScrollStyle(input.preview) end
-        end
-    end
+    for _, entry in ipairs(previews) do applyScrollStyle(entry) end
 end
 
 local function recycleText(entry)
+    scrollLayout:Remove(entry)
+    if entry.held then
+        for i, preview in ipairs(previews) do
+            if preview == entry then
+                table.remove(previews, i)
+                break
+            end
+        end
+    end
     entry.font:Hide()
     entry.backdrop:Hide()
     entry.sources, entry.pendingHold = nil, nil
     freeTexts[#freeTexts + 1] = entry
+    if #previews == 0 and #activeTexts == 0 then scrollLayout:ResetBounds() end
 end
 
 local function releaseText(index)
     recycleText(table.remove(activeTexts, index))
 end
 
-local function positionText(entry, x, y, alpha)
-    entry.font:ClearAllPoints()
-    entry.font:SetPoint("CENTER", scrollLayer, "CENTER", x, y)
-    entry.font:SetAlpha(alpha)
-    entry.backdrop:SetAlpha(alpha)
-end
-
-local function acquireText(device, label)
+local function acquireText(device, label, held)
     local entry = table.remove(freeTexts)
     if not entry then
         local font = scrollLayer:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -167,20 +169,33 @@ local function acquireText(device, label)
         backdrop:SetPoint("BOTTOMRIGHT", font, "BOTTOMRIGHT", 7, -3)
         entry = { font = font, backdrop = backdrop }
     end
-    local direction = directions[db.direction]
-    local vertical = direction.x == 0
-    -- Alternate lanes so simultaneous inputs have room to separate.
-    local offset = LANES[lane + 1]
-    lane = (lane + 1) % #LANES
-    entry.x, entry.y = vertical and offset * 48 or 0, vertical and 0 or offset * 17
-    entry.dx, entry.dy = direction.x * SCROLL_DISTANCE, direction.y * SCROLL_DISTANCE
-    entry.device = device
+    entry.device, entry.held = device, held
     entry.font:SetText(label)
     applyScrollStyle(entry)
-    positionText(entry, entry.x, entry.y, 1)
     entry.font:Show()
     entry.backdrop:Show()
+    scrollLayout:Add(entry, held)
+    if held then previews[#previews + 1] = entry end
     return entry
+end
+
+local function updateScroll(now, focused, reassign)
+    scrollLayout:BeginFrame()
+    for _, entry in ipairs(previews) do
+        if reassign then scrollLayout:Assign(entry) end
+        scrollLayout:Place(entry, 0, now - entry.started - HOLD_DELAY)
+    end
+    for i = #activeTexts, 1, -1 do
+        local entry = activeTexts[i]
+        if reassign then scrollLayout:Assign(entry) end
+        local progress = (now - entry.started) / entry.duration
+        if progress >= 1 or (focused and entry.device == "keyboard") then
+            releaseText(i)
+        else
+            scrollLayout:Place(entry, progress)
+        end
+    end
+    if scrollLayout.changed then positions:Layout() end
 end
 
 local function scrollText(device, label, sources, pendingHold)
@@ -190,18 +205,7 @@ local function scrollText(device, label, sources, pendingHold)
     entry.started, entry.duration = GetTime(), db.fadeDuration
     entry.sources, entry.pendingHold = sources, pendingHold
     activeTexts[#activeTexts + 1] = entry
-end
-
-local function updateScroll(now, focused)
-    for i = #activeTexts, 1, -1 do
-        local entry = activeTexts[i]
-        local progress = (now - entry.started) / entry.duration
-        if progress >= 1 or (focused and entry.device == "keyboard") then
-            releaseText(i)
-        else
-            positionText(entry, entry.x + entry.dx * progress, entry.y + entry.dy * progress, 1 - progress)
-        end
-    end
+    updateScroll(entry.started)
 end
 
 local function clearInputs(inputs)
@@ -220,6 +224,14 @@ local function chordOrder(a, b)
 end
 
 local function clearHeldInputs(device)
+    if openChord then
+        for _, member in ipairs(openChord) do
+            if not device or member.device == device then
+                openChord = nil
+                break
+            end
+        end
+    end
     for source, inputs in pairs(heldInputs) do
         if not device or source == device then
             for _, input in pairs(inputs) do
@@ -228,15 +240,14 @@ local function clearHeldInputs(device)
             clearInputs(inputs)
         end
     end
-    openChord = nil
 end
 
 local function trackInput(device, id, label)
     local modifier = device == "keyboard" and comboModifiers[id]
     local rank = device == "keyboard" and 5 or device == "mouse" and 6 or 7
-    local comboLabel = device == "controller" and (board:GetLabel(device, id) or label) or label
+    if device == "controller" then label = board:GetLabel(device, id) or label end
     local entry = {
-        device = device, label = modifier and modifier[2] or comboLabel,
+        device = device, label = modifier and modifier[2] or label,
         rank = modifier and modifier[1] or rank, started = GetTime(), singleLabel = label,
     }
     heldInputs[device][id] = entry
@@ -295,20 +306,15 @@ local function updateHeld(now, focused)
     for device, inputs in pairs(heldInputs) do
         if not focused or device ~= "keyboard" then
             for _, input in pairs(inputs) do
-                local heldFor = now - input.started
-                if not input.combined and heldFor >= HOLD_DELAY then
-                    if not input.preview then
-                        for i = #activeTexts, 1, -1 do
-                            if activeTexts[i].pendingHold == input then
-                                releaseText(i)
-                                break
-                            end
+                if not input.combined and not input.preview and now - input.started >= HOLD_DELAY then
+                    for i = #activeTexts, 1, -1 do
+                        if activeTexts[i].pendingHold == input then
+                            releaseText(i)
+                            break
                         end
-                        input.preview = acquireText(device, input.singleLabel)
                     end
-                    local entry = input.preview
-                    local phase = (heldFor - HOLD_DELAY) * WOBBLE_SPEED
-                    positionText(entry, entry.x + 4 * math.sin(phase), entry.y + 1.5 * math.sin(phase * 2), 1)
+                    input.preview = acquireText(device, input.singleLabel, true)
+                    input.preview.started = input.started
                 end
             end
         end
@@ -397,16 +403,17 @@ local function sampleController()
         lastPadID = nil
     end
 
-    for id, label in pairs(padSample) do
-        if controller[id] ~= label then
-            controller[id] = label
-            displayInput("controller", id, label)
-        end
-    end
+    -- A button swap between two samples is not a simultaneous press.
     for id in pairs(controller) do
         if not padSample[id] then
             controller[id] = nil
             releaseInput("controller", id)
+        end
+    end
+    for id, label in pairs(padSample) do
+        if controller[id] ~= label then
+            controller[id] = label
+            displayInput("controller", id, label)
         end
     end
 end
@@ -423,8 +430,8 @@ local function pressKey(key)
     displayInput("keyboard", key, keyLabels[key] or key)
 end
 
-local function sampleInput()
-    if GetCurrentKeyBoardFocus() then
+local function sampleInput(now, focused)
+    if focused then
         if next(keyboard) then
             clearInputs(keyboard)
             board:Clear("keyboard")
@@ -446,7 +453,7 @@ local function sampleInput()
         end
     end
     if db.showController then sampleController() end
-    board:Update()
+    board:Update(now)
 end
 
 local function displayWheel(delta)
@@ -456,7 +463,7 @@ local function displayWheel(delta)
 end
 
 local function onCameraZoom(action, steps)
-    if type(steps) ~= "number" or steps <= 0 or db.hidden or not db.showMouse then return end
+    if type(steps) ~= "number" or steps <= 0 or not hasOutput() or not db.showMouse then return end
     local prefix = (IsAltKeyDown() and "ALT-" or "") .. (IsControlKeyDown() and "CTRL-" or "")
         .. (IsShiftKeyDown() and "SHIFT-" or "") .. (IsMetaKeyDown and IsMetaKeyDown() and "META-" or "")
     local function matchesAction(key)
@@ -487,6 +494,7 @@ local function refreshBackground()
 end
 
 local function updateOverlayLayout()
+    overlay:SetShown(hasOutput() or positions:IsEditing())
     for device, key in pairs(deviceOptions) do
         local frame = displayFrames[device]
         local editing = positions:IsEditing(device)
@@ -502,7 +510,7 @@ local function updateOverlayLayout()
     local textVisible = not db.hidden and (db.showScrollingText or editingText)
     scrollLayer:SetShown(textVisible)
     positions:SetVisible("text", textVisible)
-    positions:Update()
+    positions:Layout()
 end
 
 local function setTenkeyless(enabled)
@@ -534,6 +542,7 @@ end
 
 local function setDeviceOverlay(enabled)
     db.showDeviceOverlay = enabled
+    updateInputListeners()
     for device, key in pairs(diagramOptions) do
         syncDeviceLights(device, enabled and db[key])
     end
@@ -542,6 +551,7 @@ end
 
 local function setScrollingText(enabled)
     db.showScrollingText = enabled
+    updateInputListeners()
     if not enabled then
         clearHeldInputs()
         for i = #activeTexts, 1, -1 do releaseText(i) end
@@ -571,13 +581,13 @@ local function setCombinations(enabled)
         for i = #activeTexts, 1, -1 do
             if activeTexts[i].sources then releaseText(i) end
         end
+        if scrollLayout.changed then positions:Layout() end
     end
 end
 
 local function setEnabled(enabled)
     db.hidden = not enabled
     if not enabled then positions:StopEditing() end
-    overlay:SetShown(enabled)
     updateInputListeners()
     updateOverlayLayout()
 end
@@ -605,7 +615,8 @@ local function createOverlay()
     scrollLayer = createDisplayFrame("InputMonitorScrollLayer", 10010)
     displayFrames.text = scrollLayer
     scrollLayer:SetSize(240, 38)
-    positions = addon.CreatePositions(displayFrames, db, updateOverlayLayout, function(kind)
+    scrollLayout = addon.CreateScrollLayout(scrollLayer, directions[db.direction])
+    positions = addon.CreatePositions(displayFrames, db, scrollLayout, updateOverlayLayout, function(kind)
         settings[anchorOptions[kind]]:SetValue("fixed")
     end, displayWheel)
     overlay:SetScript("OnHide", function()
@@ -619,35 +630,53 @@ local function createOverlay()
         clearHeldInputs()
         for i = #activeTexts, 1, -1 do releaseText(i) end
     end)
-    local elapsed = 0
     local menuVisible = false
+    local function refreshMenuLayers()
+        local showingMenu = (SettingsPanel and SettingsPanel:IsVisible())
+            or (GameMenuFrame and GameMenuFrame:IsVisible()) or false
+        if showingMenu == menuVisible then return end
+        menuVisible = showingMenu
+        -- Forever's options use HIGH and the ESC menu uses DIALOG.
+        local strata = showingMenu and "MEDIUM" or "TOOLTIP"
+        for _, frame in pairs(displayFrames) do
+            frame:SetFrameStrata(strata)
+        end
+    end
+    local function watchMenu(frame)
+        frame:HookScript("OnShow", refreshMenuLayers)
+        frame:HookScript("OnHide", refreshMenuLayers)
+        refreshMenuLayers()
+        return frame
+    end
+    local settingsPanel, gameMenu
+    local elapsed = 0
     overlay:SetScript("OnUpdate", function(_, delta)
-        local showingMenu = (SettingsPanel ~= nil and SettingsPanel:IsVisible())
-            or (GameMenuFrame ~= nil and GameMenuFrame:IsVisible())
-        if showingMenu ~= menuVisible then
-            menuVisible = showingMenu
-            -- Forever's options use HIGH and the ESC menu uses DIALOG.
-            local strata = showingMenu and "MEDIUM" or "TOOLTIP"
-            for _, frame in pairs(displayFrames) do
-                frame:SetFrameStrata(strata)
-            end
+        -- Blizzard can load either panel after the addon.
+        if SettingsPanel and settingsPanel ~= SettingsPanel then
+            settingsPanel = watchMenu(SettingsPanel)
+        end
+        if GameMenuFrame and gameMenu ~= GameMenuFrame then
+            gameMenu = watchMenu(GameMenuFrame)
         end
         positions:Update()
+        if not hasOutput() then return end
+        local now, focused = GetTime(), GetCurrentKeyBoardFocus()
         elapsed = elapsed + delta
         if elapsed >= SAMPLE_INTERVAL then
-            elapsed = 0
-            sampleInput()
+            elapsed = elapsed % SAMPLE_INTERVAL
+            sampleInput(now, focused)
         end
-        local now, focused = GetTime(), GetCurrentKeyBoardFocus()
-        updateHeld(now, focused)
-        if #activeTexts > 0 then updateScroll(now, focused) end
+        if next(heldInputs.keyboard) or next(heldInputs.mouse) or next(heldInputs.controller) then
+            updateHeld(now, focused)
+        end
+        if #activeTexts > 0 or #previews > 0 then updateScroll(now, focused) end
     end)
 
     refreshBackground()
     setEnabled(not db.hidden)
 end
 
-local function createOptionsPage(parent, title)
+local function createOptionsPage(parent, title, resetPage)
     -- Keep addon rows off the shared Settings list and search layout.
     local page = CreateFrame("Frame", nil, nil, "SettingsListTemplate")
     page:Hide()
@@ -669,8 +698,12 @@ local function createOptionsPage(parent, title)
             timeout = 0, whileDead = true, hideOnEscape = true,
             OnAccept = function()
                 if InCombatLockdown() then return end
-                for _, setting in ipairs(pageSettings) do
-                    setting:SetValue(setting:GetDefaultValue())
+                if resetPage then
+                    resetPage()
+                else
+                    for _, setting in ipairs(pageSettings) do
+                        setting:SetValue(setting:GetDefaultValue())
+                    end
                 end
                 if page:IsVisible() then page:RepairDisplay(layout) end
             end,
@@ -816,11 +849,16 @@ local function registerOptions()
             refreshBackground()
         end)
 
-    local scrollCategory, scrollLayout = createOptionsPage(category, L.scrollingText)
+    local scrollCategory, scrollOptionsLayout = createOptionsPage(category, L.scrollingText)
     registerCheckbox(scrollCategory, "combinations", L.combinations, true, L.combinationsTip, setCombinations)
-    registerDropdown(scrollCategory, "direction", L.direction, DEFAULT_DIRECTION, directionOrder, directions, L.directionTip)
+    registerDropdown(scrollCategory, "direction", L.direction, DEFAULT_DIRECTION, directionOrder, directions, L.directionTip,
+        function(value)
+            db.direction = value
+            scrollLayout:SetDirection(directions[value])
+            updateScroll(GetTime(), GetCurrentKeyBoardFocus(), true)
+        end)
     registerSlider(scrollCategory, "fadeDuration", L.fade, DEFAULT_FADE, MIN_FADE, MAX_FADE, 0.1, addon.FormatSeconds, L.fadeTip)
-    scrollLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.appearanceSection))
+    scrollOptionsLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.appearanceSection))
     local customColorRow = registerCheckbox(scrollCategory, "useCustomScrollColor",
         L.useCustomScrollColor, false, L.useCustomScrollColorTip, function(value)
             db.useCustomScrollColor = value
@@ -840,7 +878,8 @@ local function registerOptions()
             refreshScrollStyle()
         end)
 
-    local positionCategory, positionLayout, positionPage = createOptionsPage(category, L.position)
+    local positionCategory, positionLayout, positionPage = createOptionsPage(category, L.position,
+        function() positions:Reset() end)
     local function pickFromOptions(kind)
         local scrollBox = positionPage.ScrollBox
         local offset = scrollBox:GetDerivedScrollOffset()
@@ -868,7 +907,7 @@ local function registerOptions()
 end
 
 inputFrame:SetScript("OnKeyDown", function(_, key)
-    if db.showKeyboard and not db.hidden and not GetCurrentKeyBoardFocus() and not modifiers[key] and not keyboard[key] then
+    if db.showKeyboard and hasOutput() and not GetCurrentKeyBoardFocus() and not modifiers[key] and not keyboard[key] then
         pressKey(key)
     end
 end)
@@ -960,7 +999,6 @@ SlashCmdList.INPUTMONITOR = function(message)
     elseif command == "hide" then
         settings.enabled:SetValue(false)
     elseif command == "reset" then
-        positions:Reset()
         settings.transparency:SetValue(DEFAULT_TRANSPARENCY)
         settings.direction:SetValue(DEFAULT_DIRECTION)
         settings.fadeDuration:SetValue(DEFAULT_FADE)
@@ -983,6 +1021,7 @@ SlashCmdList.INPUTMONITOR = function(message)
         settings.showController:SetValue(true)
         for _, key in pairs(diagramOptions) do settings[key]:SetValue(true) end
         settings.combinations:SetValue(true)
+        positions:Reset()
     elseif command == "alpha" and tonumber(argument) and tonumber(argument) >= 0 and tonumber(argument) <= 100 then
         local percent = math.floor(tonumber(argument) + 0.5)
         settings.transparency:SetValue(percent)

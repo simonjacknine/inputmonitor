@@ -61,6 +61,7 @@ function GetCursorPosition()
     return cursorX, cursorY
 end
 function UIParent:GetEffectiveScale() return 2 end
+function UIParent:GetSize() return 1920, 1080 end
 local plates = {}
 C_NamePlate = {GetNamePlateForUnit = function(unit)
     nameplateLookups = nameplateLookups + 1
@@ -93,15 +94,25 @@ function methods:EnableKeyboard(enabled)
 end
 function methods:EnableMouse(enabled) self.mouse = enabled end
 function methods:SetScript(event, handler) self.scripts[event] = handler end
+function methods:HookScript(event, handler)
+    local previous = self.scripts[event]
+    self.scripts[event] = function(...)
+        if previous then previous(...) end
+        handler(...)
+    end
+end
 function methods:RegisterEvent(event) self.events[event] = true end
 function methods:UnregisterEvent(event) self.events[event] = nil end
 function methods:SetText(text) self.text = text end
+function methods:GetStringWidth() return #self.text * 9 end
+function methods:GetStringHeight() return 18 end
 function methods:SetAtlas(atlas) self.atlas = atlas end
 function methods:SetTexture(texture) self.texture = texture end
 function methods:SetBlendMode(mode) self.blendMode = mode end
 function methods:SetRotation(rotation) self.rotation = rotation end
 function methods:SetTextColor(...) self.textColor = {...} end
 function methods:SetSize(width, height) self.width, self.height = width, height end
+function methods:GetSize() return self.width, self.height end
 function methods:SetVertexColor(r, g, b, a) self.vertex = {r, g, b, a} end
 function methods:SetAlpha(alpha) self.alpha = alpha end
 function methods:SetFrameStrata(strata) self.strata = strata end
@@ -114,11 +125,16 @@ function methods:StopMovingOrSizing() self.moving = false end
 function methods:ClearAllPoints() self.point = nil end
 function methods:SetPoint(...) self.point = {...} end
 function methods:GetPoint() return unpack(self.point) end
-function methods:Show() self.shown = true end
+function methods:Show()
+    if self.shown then return end
+    self.shown = true
+    if self.scripts.OnShow then self.scripts.OnShow(self) end
+end
 function methods:IsVisible()
     return self.shown and (not self.parent or not self.parent.IsVisible or self.parent:IsVisible())
 end
 function methods:Hide()
+    if not self.shown then return end
     self.shown = false
     if self.scripts.OnHide then self.scripts.OnHide(self) end
 end
@@ -218,7 +234,6 @@ function Settings.OpenToCategory(id)
     SettingsPanel.page = page
     SettingsPanel:Show()
     page:Show()
-    page.scripts.OnShow(page)
 end
 function Settings.RegisterProxySetting(category, key, kind, _, default, get, set)
     local setting = { kind = kind, default = default, GetValue = get,
@@ -314,6 +329,23 @@ function backdropFor(font)
             return frame
         end
     end
+end
+function checkCaptions(expected)
+    local visible = {}
+    for _, font in ipairs(frames) do
+        if font.kind == "FontString" and font.parent == InputMonitorScrollLayer and font:IsVisible() then
+            assert(backdropFor(font))
+            for _, other in ipairs(visible) do
+                local dx = math.abs(font.point[4] - other.point[4])
+                local dy = math.abs(font.point[5] - other.point[5])
+                assert(dx >= (font:GetStringWidth() + other:GetStringWidth()) / 2 + 14
+                    or dy >= (font:GetStringHeight() + other:GetStringHeight()) / 2 + 6,
+                    font.text .. " overlaps " .. other.text)
+            end
+            visible[#visible + 1] = font
+        end
+    end
+    assert(#visible == expected, #visible)
 end
 function deviceCell(label, lit)
     for _, font in ipairs(frames) do
@@ -418,7 +450,7 @@ class InputMonitorTests(unittest.TestCase):
                 axes = {}, axisCount = 0,
             }
             tick(0.05)
-            assert(rendered("G") and rendered("Rechtsklick") and rendered("PAD1"))
+            assert(rendered("G") and rendered("Rechtsklick") and rendered("A"))
             assert(rendered("Stick L · Nach oben"))
             press("OnKeyDown", "G")
             tick(2)
@@ -427,7 +459,7 @@ class InputMonitorTests(unittest.TestCase):
             press("OnKeyUp", "G")
             tick(2)
             tick(2)
-            assert(not rendered("G") and not rendered("PAD1"))
+            assert(not rendered("G") and not rendered("A"))
         """)
 
     def test_keyboard_focus_and_combat_initialization(self):
@@ -603,6 +635,97 @@ class InputMonitorTests(unittest.TestCase):
             assert(not rendered("Z") and InputMonitorDB.fadeDuration == 2)
         """)
 
+    def test_bursts_leave_room_for_sixth_caption_and_wide_chords(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            for _, mode in ipairs({"up", "down", "left", "right"}) do
+                nativeOptions.InputMonitor_direction:SetValue(mode)
+                for _, key in ipairs({"A", "B", "C", "D", "E", "F"}) do
+                    press("OnKeyDown", key)
+                    press("OnKeyUp", key)
+                end
+                checkCaptions(6)
+                keyState.LCTRL = true
+                fire("MODIFIER_STATE_CHANGED", "LCTRL", 1)
+                for _, key in ipairs({"SPACE", "BACKSPACE", "F12"}) do
+                    press("OnKeyDown", key)
+                    press("OnKeyUp", key)
+                end
+                fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
+                keyState.LCTRL = false
+                assert(rendered("STRG + Leertaste"))
+                for i = 1, 9 do
+                    checkCaptions(9)
+                    tick(0.1)
+                end
+                tick(0.2)
+                checkCaptions(0)
+            end
+        """)
+
+    def test_held_previews_share_lanes_with_moving_captions_and_recycled_fonts(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            nativeOptions.InputMonitor_combinations:SetValue(false)
+            for _, key in ipairs({"A", "B", "C", "D", "E", "F"}) do press("OnKeyDown", key) end
+            tick(0.35)
+            checkCaptions(6)
+            for _, mode in ipairs({"left", "down", "right", "up"}) do
+                nativeOptions.InputMonitor_direction:SetValue(mode)
+                nativeOptions.InputMonitor_fadeDuration:SetValue(1)
+                press("OnKeyDown", "SPACE")
+                press("OnKeyUp", "SPACE")
+                nativeOptions.InputMonitor_fadeDuration:SetValue(0.3)
+                press("OnKeyDown", "G")
+                press("OnKeyUp", "G")
+                for i = 1, 8 do
+                    tick(0.03)
+                    checkCaptions(8)
+                end
+                tick(0.2)
+                checkCaptions(7)
+                tick(0.6)
+                checkCaptions(6)
+            end
+            for _, key in ipairs({"A", "B", "C", "D", "E", "F"}) do press("OnKeyUp", key) end
+            checkCaptions(6)
+            tick(0.4)
+            checkCaptions(0)
+        """)
+
+    def test_saved_text_only_profile_limits_bursts_and_clamps_at_different_scales(self):
+        self.lua.execute("""
+            InputMonitorDB = {showDeviceOverlay = false, direction = "down",
+                scrollPosition = {mode = "bottomright", x = 70, y = 81}}
+            fire("ADDON_LOADED", "InputMonitor")
+            local layer = InputMonitorScrollLayer
+            for _, scale in ipairs({0.7, 1, 1.5}) do
+                function UIParent:GetEffectiveScale() return scale end
+                function UIParent:GetSize() return 1920 / scale, 1080 / scale end
+                cursorX, cursorY = 1900, 3
+                for i = 1, 60 do
+                    press("OnKeyDown", "G")
+                    press("OnKeyUp", "G")
+                end
+                tick(0.8)
+                checkCaptions(36)
+                local x, y = layer.point[4] + layer.width / 2, layer.point[5] - layer.height / 2
+                for _, f in ipairs(frames) do
+                    if f.kind == "FontString" and f.parent == layer and f:IsVisible() then
+                        assert(x + f.point[4] + f:GetStringWidth()/2 + 7 <= 1920 / scale)
+                        assert(y + f.point[5] - f:GetStringHeight()/2 - 3 >= 0)
+                    end
+                end
+                tick(0.3)
+                checkCaptions(0)
+                cursorX, cursorY = 600, 500
+                tick(0.03)
+                assert(math.abs(layer.point[4] - 600 / scale - 18) < 0.001)
+                assert(math.abs(layer.point[5] - 500 / scale + 18) < 0.001)
+            end
+            assert(InputMonitorDB.scrollPosition.x == 70 and InputMonitorDB.scrollPosition.y == 81)
+        """)
+
     def test_device_layouts_highlight_current_and_recent_presses(self):
         self.lua.execute("""
             NextHelperDB = { transparency = 48 }
@@ -634,6 +757,147 @@ class InputMonitorTests(unittest.TestCase):
             fire("GLOBAL_MOUSE_UP", "Button4")
             tick(0.5)
             assert(mouse.vertex[2] == before)
+        """)
+
+    def test_controller_changes_resolve_releases_before_new_presses(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            C_GamePad.ButtonIndexToBinding = function(i) return "PAD" .. (i + 1) end
+            local function sample(a, b)
+                padState = {name = "Xbox", buttonCount = 2, buttons = {a, b}}
+                tick(0.03)
+            end
+            sample(true, false)
+            sample(false, true)
+            assert(rendered("A") and not rendered("A + B"))
+            sample(false, false)
+            assert(rendered("B") and not rendered("A + B"))
+            tick(1.1)
+            sample(true, false)
+            sample(true, true)
+            sample(false, true)
+            assert(rendered("A + B") and not rendered("A"))
+            sample(false, false)
+            assert(not rendered("B"))
+            nativeOptions.InputMonitor_controllerGraphic:SetValue("playstation")
+            sample(true, false)
+            sample(false, false)
+            assert(rendered("✕"))
+        """)
+
+    def test_switching_off_an_unrelated_device_preserves_the_open_chord(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            fire("MODIFIER_STATE_CHANGED", "LCTRL", 1)
+            press("OnKeyDown", "G")
+            nativeOptions.InputMonitor_showController:SetValue(false)
+            nativeOptions.InputMonitor_showMouse:SetValue(false)
+            press("OnKeyUp", "G")
+            assert(rendered("STRG + G"))
+            fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
+        """)
+
+    def test_controller_polling_tracks_short_presses_at_different_frame_rates(self):
+        self.lua.execute("""
+            local polls = 0
+            C_GamePad.GetDeviceMappedState = function()
+                polls = polls + 1
+                return padState
+            end
+            C_GamePad.ButtonIndexToBinding = function() return "PAD1" end
+            fire("ADDON_LOADED", "InputMonitor")
+            for _, fps in ipairs({30, 60, 144}) do
+                padState = {name = "Xbox", buttonCount = 1, buttons = {false}}
+                local before = polls
+                for i = 1, 2 * fps do tick(1 / fps) end
+                local expected = 2 * math.min(40, fps)
+                assert(math.abs(polls - before - expected) <= 1, fps)
+                assert(not rendered("A"))
+                for _, pressed in ipairs({true, false}) do
+                    padState.buttons[1] = pressed
+                    for i = 1, math.ceil(fps * 0.06) do tick(1 / fps) end
+                end
+                assert(rendered("A"), fps)
+            end
+        """)
+
+    def test_controller_polling_keeps_remainder_and_pauses_without_outputs(self):
+        self.lua.execute("""
+            local polls = 0
+            C_GamePad.GetDeviceMappedState = function() polls = polls + 1 end
+            fire("ADDON_LOADED", "InputMonitor")
+            for i = 1, 120 do tick(1 / 60) end
+            assert(polls >= 79 and polls <= 80, polls)
+            local before = polls
+            tick(0.5)
+            assert(polls == before + 1)
+            nativeOptions.InputMonitor_showDeviceOverlay:SetValue(false)
+            nativeOptions.InputMonitor_showScrollingText:SetValue(false)
+            for i = 1, 60 do tick(1 / 60) end
+            assert(polls == before + 1)
+            press("OnKeyDown", "G")
+            SlashCmdList.INPUTMONITOR("place mouse")
+            cursorX = 860
+            tick(0.05)
+            assert(InputMonitorMouseOverlay.point[4] == 430 and polls == before + 1)
+            SlashCmdList.INPUTMONITOR("lock")
+            nativeOptions.InputMonitor_showDeviceOverlay:SetValue(true)
+            assert(not deviceCell("G", true))
+            tick(0.05)
+            assert(polls == before + 2)
+        """)
+
+    def test_static_effect_stays_in_place_and_animated_effect_resumes(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            local option = nativeOptions.InputMonitor_keyboardEffect
+            option:SetValue("silver")
+            press("OnKeyDown", "K")
+            local effect
+            for _, f in ipairs(frames) do
+                if f.atlas == "bags-glow-white" and f:IsVisible() then effect = f end
+            end
+            local point = effect.point
+            tick(0.05)
+            assert(effect.point == point and effect:IsVisible())
+            option:SetValue("orbit")
+            local angle = effect.rotation
+            tick(0.05)
+            assert(effect.rotation ~= angle)
+            option:SetValue("silver")
+            press("OnKeyUp", "K")
+            tick(0.5)
+            assert(not effect:IsVisible())
+            press("OnKeyDown", "K")
+            assert(effect:IsVisible())
+        """)
+
+    def test_controller_buttons_have_a_gap_between_shoulder_and_direction(self):
+        self.lua.execute("""
+            local create = addonNamespace.CreateDeviceBoard
+            local board
+            addonNamespace.CreateDeviceBoard = function(...)
+                board = create(...)
+                return board
+            end
+            fire("ADDON_LOADED", "InputMonitor")
+            for _, style in ipairs({"xbox", "playstation"}) do
+                nativeOptions.InputMonitor_controllerStyle:SetValue(style)
+                local cells = board.sections.controller.cells
+                local shoulder = cells.PADLSHOULDER
+                local up = style == "xbox" and cells.LStickUp or cells.PADDUP
+                assert(shoulder.frame.point[5] - shoulder.height >= up.frame.point[5] + 2)
+                for id, a in pairs(cells) do
+                    for other, b in pairs(cells) do
+                        if id < other then
+                            local ax, ay = a.frame.point[4], -a.frame.point[5]
+                            local bx, by = b.frame.point[4], -b.frame.point[5]
+                            assert(ax + a.width <= bx or bx + b.width <= ax
+                                or ay + a.height <= by or by + b.height <= ay, id .. " / " .. other)
+                        end
+                    end
+                end
+            end
         """)
 
     def test_controller_brand_autodetection_switch_and_sticks(self):
@@ -758,7 +1022,7 @@ class InputMonitorTests(unittest.TestCase):
             local combo = rendered("STRG + Leertaste")
             assert(combo and combo.template == "GameFontNormalLarge")
             assert(combo.textColor[1] == 1 and combo.textColor[2] == 0.88)
-            assert(not rendered("Leertaste") and not rendered("Ctrl L"))
+            assert(not rendered("Leertaste") and not rendered("Strg L"))
             tick(0.25)
             fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
             assert(rendered("STRG + Leertaste") == combo and combo.alpha < 1)
@@ -807,7 +1071,7 @@ class InputMonitorTests(unittest.TestCase):
             assert(rendered("STRG + A") and rendered("STRG + B"))
             assert(not rendered("STRG + A + B"))
             fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
-            assert(not rendered("Ctrl L"))
+            assert(not rendered("Strg L"))
         """)
 
     def test_emitted_chord_retires_held_modifier_preview_without_recreating_it(self):
@@ -815,17 +1079,17 @@ class InputMonitorTests(unittest.TestCase):
             fire("ADDON_LOADED", "InputMonitor")
             fire("MODIFIER_STATE_CHANGED", "LCTRL", 1)
             tick(0.35)
-            assert(rendered("Ctrl L"))
+            assert(rendered("Strg L"))
             press("OnKeyDown", "A")
             press("OnKeyUp", "A")
-            assert(rendered("STRG + A") and not rendered("Ctrl L"))
+            assert(rendered("STRG + A") and not rendered("Strg L"))
             tick(0.1)
-            assert(rendered("STRG + A") and not rendered("Ctrl L"))
+            assert(rendered("STRG + A") and not rendered("Strg L"))
             press("OnKeyDown", "B")
             press("OnKeyUp", "B")
             assert(rendered("STRG + B"))
             fire("MODIFIER_STATE_CHANGED", "LCTRL", 0)
-            assert(not rendered("Ctrl L"))
+            assert(not rendered("Strg L"))
         """)
 
     def test_a_held_key_wobbles_past_the_normal_fade_until_released(self):
@@ -873,11 +1137,11 @@ class InputMonitorTests(unittest.TestCase):
             padState = { name = "Xbox", labelStyle = "Letters", buttonCount = 1,
                 buttons = {true}, sticks = {}, stickCount = 0, axes = {}, axisCount = 0 }
             tick(0.05)
-            assert(not rendered("Q") and not rendered("Rechtsklick") and not rendered("PAD1"))
+            assert(not rendered("Q") and not rendered("Rechtsklick") and not rendered("A"))
             mouse:SetValue(true)
             fire("GLOBAL_MOUSE_UP", "RightButton")
             fire("GLOBAL_MOUSE_DOWN", "RightButton")
-            assert(rendered("Rechtsklick") and not rendered("PAD1"))
+            assert(rendered("Rechtsklick") and not rendered("A"))
         """)
 
     def test_native_options_follow_the_client_language(self):
@@ -1051,6 +1315,121 @@ class InputMonitorTests(unittest.TestCase):
             setPlate("target", {secret = true}, 620, 1)
             tick(0.05)
             assert(InputMonitorScrollLayer.point[3] == "BOTTOM")
+        """)
+
+    def test_position_defaults_restore_coordinates_and_full_reset_uses_enabled_devices(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            local keys = {"keyboardPosition", "mousePosition", "controllerPosition", "scrollPosition"}
+            local defaults = {}
+            for _, key in ipairs(keys) do
+                local p = InputMonitorDB[key]
+                defaults[key] = {point = p.point, relativePoint = p.relativePoint, x = p.x, y = p.y}
+            end
+            local function checkDefaults()
+                for key, expected in pairs(defaults) do
+                    local p = InputMonitorDB[key]
+                    assert(p.point == expected.point and p.relativePoint == expected.relativePoint
+                        and p.x == expected.x and p.y == expected.y and p.mode == "fixed", key)
+                end
+            end
+            nativeOptions.InputMonitor_direction:SetValue("left")
+            nativeOptions.InputMonitor_keyboardAnchor:SetValue("bottomright")
+            SlashCmdList.INPUTMONITOR("place mouse")
+            local picker = InputMonitorPositionPicker
+            picker.scripts.OnMouseDown(picker, "LeftButton")
+            local category = nativeOptions.InputMonitor_mouseAnchor.category
+            Settings.OpenToCategory(category:GetID())
+            category.page.Header.DefaultsButton.scripts.OnClick()
+            local dialog = nativeOptions.dialog
+            StaticPopupDialogs[dialog.name].OnAccept(nil, dialog.data)
+            checkDefaults()
+            assert(InputMonitorDB.direction == "left")
+            for _, option in ipairs({"showKeyboard", "showMouse", "showController"}) do
+                nativeOptions["InputMonitor_" .. option]:SetValue(false)
+                SlashCmdList.INPUTMONITOR("reset")
+                checkDefaults()
+                assert(InputMonitorDB[option])
+            end
+        """)
+
+    def test_shared_cursor_anchors_keep_visible_frames_separate(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            local outputs = {InputMonitorOverlay, InputMonitorMouseOverlay,
+                InputMonitorControllerOverlay, InputMonitorScrollLayer}
+            local function checkLayout()
+                local rects = {}
+                for _, f in ipairs(outputs) do
+                    if f:IsVisible() then
+                        local p = f.point
+                        local x = p[4] - (p[1]:find("RIGHT") and f.width or 0)
+                        local y = p[5] - (p[1]:find("TOP") and f.height or 0)
+                        local right, top = x + f.width, y + f.height
+                        if f == InputMonitorScrollLayer then
+                            local direction = InputMonitorDB.direction
+                            if direction == "up" then top = top + 96
+                            elseif direction == "down" then y = y - 96
+                            else
+                                -- Two 30-unit rows on either side of the center.
+                                y, top = y - 60, top + 60
+                                if direction == "left" then x = x - 96 else right = right + 96 end
+                            end
+                            local cx, cy = p[4] + (p[1]:find("RIGHT") and -120 or 120),
+                                p[5] + (p[1]:find("TOP") and -19 or 19)
+                            for _, font in ipairs(frames) do
+                                if font.kind == "FontString" and font.parent == f and font:IsVisible() then
+                                    local w, h = font:GetStringWidth() / 2 + 7, font:GetStringHeight() / 2 + 3
+                                    local fx, fy = cx + font.point[4], cy + font.point[5]
+                                    x, right = math.min(x, fx - w), math.max(right, fx + w)
+                                    y, top = math.min(y, fy - h), math.max(top, fy + h)
+                                end
+                            end
+                        end
+                        for _, other in ipairs(rects) do
+                            assert(right <= other.x or other.right <= x
+                                or top <= other.y or other.top <= y, f.name)
+                        end
+                        assert(x >= 0 and y >= 0 and right <= 1920 and top <= 1080)
+                        rects[#rects + 1] = {x = x, y = y, right = right, top = top}
+                    end
+                end
+            end
+            for _, mode in ipairs({"bottomright", "bottomleft", "topright", "topleft"}) do
+                cursorX, cursorY = 1920, 1080
+                for _, name in ipairs({"keyboard", "mouse", "controller", "scroll"}) do
+                    nativeOptions["InputMonitor_" .. name .. "Anchor"]:SetValue(mode)
+                end
+                for _, direction in ipairs({"up", "down", "left", "right"}) do
+                    nativeOptions.InputMonitor_direction:SetValue(direction)
+                    cursorX, cursorY = 2, 2
+                    for i = 1, 12 do
+                        press("OnKeyDown", "BACKSPACE")
+                        press("OnKeyUp", "BACKSPACE")
+                    end
+                    tick(0.05)
+                    checkLayout()
+                    cursorX, cursorY = 3838, 2158
+                    tick(0.85)
+                    checkLayout()
+                    tick(0.2)
+                end
+                nativeOptions.InputMonitor_mouseSkin:SetValue("sport")
+                nativeOptions.InputMonitor_keyboardTKL:SetValue(true)
+                checkLayout()
+                cursorX, cursorY = 2, 2
+                cursorLookups = 0
+                tick(0.03)
+                assert(cursorLookups == 1)
+                checkLayout()
+                cursorX, cursorY = 3838, 2158
+                tick(0.03)
+                checkLayout()
+                nativeOptions.InputMonitor_showMouse:SetValue(false)
+                checkLayout()
+                nativeOptions.InputMonitor_showMouse:SetValue(true)
+                checkLayout()
+            end
         """)
 
     def test_hidden_device_positions_skip_updates_and_share_one_cursor_sample_when_shown(self):
@@ -1438,6 +1817,29 @@ class InputMonitorTests(unittest.TestCase):
             GameMenuFrame:Hide()
             tick(0.01)
             for _, device in ipairs(devices) do assert(device.strata == "TOOLTIP") end
+        """)
+
+    def test_late_menu_load_changes_layers_without_polling_visibility(self):
+        self.lua.execute("""
+            local menu = GameMenuFrame
+            GameMenuFrame = nil
+            fire("ADDON_LOADED", "InputMonitor")
+            tick(0.03)
+            menu:Show()
+            GameMenuFrame = menu
+            tick(0.03)
+            assert(InputMonitorScrollLayer.strata == "MEDIUM")
+            local reads, visible = 0, menu.IsVisible
+            menu.IsVisible = function(self)
+                reads = reads + 1
+                return visible(self)
+            end
+            for i = 1, 60 do tick(1 / 60) end
+            assert(reads == 0)
+            menu:Hide()
+            assert(InputMonitorScrollLayer.strata == "TOOLTIP")
+            menu:Show()
+            assert(InputMonitorScrollLayer.strata == "MEDIUM")
         """)
 
     def test_device_visibility_switches_leave_scrolling_text_and_other_positions_intact(self):

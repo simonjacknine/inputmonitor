@@ -414,7 +414,7 @@ local function controllerSection(parent, style, graphic)
     for i = 1, 4 do
         key("PADPADDLE" .. i, "P" .. i, 95 + (i - 1) * 24, 105, 22, 14)
     end
-    local dx, dy = ps and 33 or 90, ps and 50 or 67
+    local dx, dy = ps and 33 or 90, ps and 58 or 67
     key("PADDUP", "Up", dx, dy - 14, 17, 15)
     key("PADDDOWN", "Down", dx, dy + 17, 17, 15)
     key("PADDLEFT", "Left", dx - 18, dy + 1, 17, 15)
@@ -430,7 +430,7 @@ local function controllerSection(parent, style, graphic)
         key(side .. "StickLeft", "Left", x - 17, y + 2, 16, 14)
         key(side .. "StickRight", "Right", x + 23, y + 2, 16, 14)
     end
-    stick("L", ps and 95 or 32, ps and 62 or 55)
+    stick("L", ps and 95 or 32, ps and 62 or 59)
     stick("R", 164, 63)
     return section
 end
@@ -583,14 +583,14 @@ function Board:Clear(device)
     end
 end
 
-function Board:Update()
-    local now = GetTime()
+function Board:Update(now)
     for device, section in pairs(self.sections) do
+        local effect = addon.DeviceEffects[self.effects[device]] or addon.DeviceEffects.classic
         for cell in pairs(section.active) do
             if not cell.down and now >= cell.expires then
                 setLit(cell, false)
                 section.active[cell] = nil
-            else
+            elseif effect.motion and effect.motion ~= "steady" and effect.motion ~= "corner" then
                 addon.RenderDeviceEffect(cell, self.effects[device], now)
             end
         end
