@@ -32,3 +32,9 @@ Je Durchlauf Client, Build, UI-Skalierung, Controller, Bildrate und Abweichungen
 5. Bei 30, 60 und 144 FPS je 30 Sekunden im Leerlauf, mit Eingaben und mit beiden Ausgaben aus messen. Im verfügbaren Add-on-Profiler die CPU-Zeit von InputMonitor für 1.1.3 und 1.1.4 vergleichen. Die tatsächlich erreichte Bildrate und die Lesbarkeit protokollieren.
 
 Die lokalen HatedWoW-Daten für Mainline, Classic, Vanilla und Forever enthalten `EnableGamePadButton`, das UI-Schema enthält `OnGamePadButtonDown` und `OnGamePadButtonUp`. Das belegt keine zuverlässige Zustellung im Spiel. Die Ereignisse in einem separaten Testframe mit den normalen Spielbindungen vergleichen und auf abgefangene Eingaben achten. Die Version 1.1.4 fragt den Controllerzustand bis zu 40-mal pro Sekunde und höchstens einmal pro Frame ab. Eine Taste, die zwischen zwei Abfragen gedrückt und wieder losgelassen wird, kann fehlen.
+
+## Veröffentlichung vom 12. Dezember 2026
+
+[Version 1.1.4](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.1.4) basiert auf Commit [cacb37c](https://github.com/simonjacknine/inputmonitor/commit/cacb37c05d3ff46a7c1a41d235943c8d62430c20). Die 60 automatisierten Tests bestanden. Alle 54 Add-on-Tests liefen zusätzlich mit dem entpackten ZIP. Der [GitHub-Build](https://github.com/simonjacknine/inputmonitor/actions/runs/48948319313) und der [CurseForge-Upload](https://github.com/simonjacknine/inputmonitor/actions/runs/48948371370) waren erfolgreich.
+
+Das lokale ZIP, der Download von GitHub und die von CurseForge ausgelieferte Datei 10240241 waren bytegleich. Die SHA-256-Prüfsumme lautet `411d8c79f09fcd5a1c247b00f54f20391f6ff0c33aa9e53e0c2a55d0a5b2a855`.

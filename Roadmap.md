@@ -33,7 +33,7 @@ Das [Prüfprotokoll](docs/test-1.1.4.md) enthält den Vergleich mit 1.1.3 und di
 
 - [x] Regressionstests ausführen und das lokale ZIP mit `tools/package_release.py` und SHA-256 prüfen.
 - [ ] Im WoW-Client mit gespeichertem Profil und frischer Installation testen. Kampf, Chat, Menüs, Controller-Wechsel, Bildschirmränder und unterschiedliche UI-Skalierungen einbeziehen.
-- [ ] GitHub-Release nach [Release-Anleitung](docs/releasing.md) mit ZIP und SHA-256-Prüfsumme veröffentlichen und die CurseForge-Datei prüfen.
+- [x] [GitHub-Release 1.1.4](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.1.4) mit ZIP und SHA-256-Prüfsumme veröffentlichen und die [CurseForge-Datei 10240241](https://edge.forgecdn.net/files/10240/241/InputMonitor-1.1.4.zip) mit dem GitHub-Paket vergleichen.
 
 ## 1.2.0 – Darstellung und Vorschau
 
