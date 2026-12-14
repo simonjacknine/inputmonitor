@@ -1,0 +1,111 @@
+local _, addon = ...
+local L = addon.L
+local column = ({deDE=2, frFR=3, esES=4, esMX=4})[GetLocale()] or 1
+local function tr(en, de, fr, es)
+    return ( {en, de, fr, es} )[column]
+end
+
+L.preview = tr("Live preview", "Live-Vorschau", "Aperçu en direct", "Vista previa")
+L.previewText = tr("Text", "Text", "Texte", "Texto")
+L.previewHint = tr("Toggle simulated inputs. Drag to move.", "Beispiele ein- oder ausblenden. Zum Verschieben ziehen.",
+    "Afficher ou masquer la simulation. Faites glisser pour déplacer.", "Mostrar u ocultar la simulación. Arrastra para mover.")
+L.customKeys = tr("Choose keys", "Tasten auswählen", "Choisir les touches", "Elegir teclas")
+L.keyHint = tr("Separate keys with spaces", "Tasten mit Leerzeichen trennen", "Séparez les touches par des espaces", "Separa las teclas con espacios")
+L.coordinates = tr("Set X / Y", "X / Y eingeben", "Définir X / Y", "Fijar X / Y")
+L.coordinateHint = tr("Center from bottom left", "Mitte ab Bildschirmrand unten links", "Centre depuis le coin inférieur gauche", "Centro desde la esquina inferior izquierda")
+L.resetOne = tr("Reset position", "Position zurücksetzen", "Réinitialiser la position", "Restablecer posición")
+L.apply = tr("Apply", "Übernehmen", "Appliquer", "Aplicar")
+L.invalidInput = tr("Check your input", "Eingabe prüfen", "Vérifiez la saisie", "Comprueba los datos")
+L.pickHint = L.pickHint .. tr(" Escape cancels.", " Escape bricht ab.", " Échap annule.", " Escape cancela.")
+
+-- One definition for saved values, native controls and defaults.
+local options = {}
+addon.DisplayOptions = options
+local function option(page, key, label, default, low, high, step)
+    local spec = {page=page, key=key, label=label, default=default, low=low, high=high, step=step or 1}
+    options[#options+1] = spec
+    return spec
+end
+local function selectOption(page, key, label, choices)
+    local spec = option(page, key, label, choices[1][1])
+    spec.order, spec.choices = {}, {}
+    for i, choice in ipairs(choices) do
+        spec.order[i] = choice[1]
+        spec.choices[choice[1]] = {label=choice[2]}
+    end
+end
+
+selectOption("devices", "keyboardView", tr("Keyboard size", "Tastaturformat", "Format du clavier", "Formato de teclado"), {
+    {"standard", tr("Full / TKL", "Vollformat / TKL", "Complet / TKL", "Completo / TKL")},
+    {"75","75 %"}, {"65","65 %"}, {"60","60 %"}, {"wasd","WASD"},
+    {"custom",tr("Custom", "Eigene Auswahl", "Personnalisé", "Personalizado")},
+})
+option("devices", "keyFontSize", tr("Key labels", "Schriftgröße der Tasten", "Taille des légendes", "Tamaño de etiquetas"), 0, 0, 20)
+option("devices", "keyBorder", tr("Key border", "Rahmenbreite", "Bordure des touches", "Borde de teclas"), 0, 0, 3)
+option("devices", "roundedKeys", tr("Rounded keys", "Abgerundete Tasten", "Touches arrondies", "Teclas redondeadas"), false)
+option("devices", "analogMotion", tr("Stick and trigger travel", "Stick- und Triggerbewegung", "Course des sticks et gâchettes", "Recorrido de palancas y gatillos"), false)
+
+local labels = {keyboard=L.showKeyboard, mouse=L.showMouse, controller=L.showController, text=L.scrollingText}
+local colors = {keyboard="FFFFE085", mouse="FF8DD9FF", controller="FFBAFFB3"}
+addon.DefaultTextColors = colors
+for _, kind in ipairs({"keyboard","mouse","controller"}) do
+    local suffix = " · " .. labels[kind]
+    option("devices", kind.."Scale", tr("Scale", "Größe", "Échelle", "Escala")..suffix, 100, 50, 200, 5)
+    option("devices", kind.."Highlight", tr("Highlight", "Hervorhebung", "Surbrillance", "Resaltado")..suffix, "FF3DD1FF")
+    option("scroll", kind.."TextColor", tr("Text", "Text", "Texte", "Texto")..suffix, colors[kind])
+end
+
+selectOption("scroll", "scrollFont", tr("Typeface", "Schriftart", "Police", "Fuente"), {
+    {"normal","GameFont"}, {"number","NumberFont"}, {"chat","ChatFont"},
+})
+option("scroll", "scrollFontSize", tr("Font size", "Schriftgröße", "Taille de texte", "Tamaño de texto"), 0, 0, 40)
+selectOption("scroll", "scrollOutline", tr("Outline", "Kontur", "Contour", "Contorno"), {
+    {"default",L.auto}, {"none",tr("None","Keine","Aucun","Ninguno")},
+    {"OUTLINE",tr("Fine","Dünn","Fin","Fino")}, {"THICKOUTLINE",tr("Bold","Dick","Épais","Grueso")},
+})
+option("scroll", "scrollSpeed", tr("Scroll speed", "Laufgeschwindigkeit", "Vitesse de défilement", "Velocidad"), 100, 25, 250, 5)
+option("scroll", "scrollLanes", tr("Lanes", "Textbahnen", "Couloirs", "Carriles"), 5, 1, 9)
+option("scroll", "mergeRepeats", tr("Merge repeats", "Wiederholungen bündeln", "Grouper les répétitions", "Agrupar repeticiones"), false)
+option("scroll", "historyMode", tr("Fixed history", "Fester Verlauf", "Historique fixe", "Historial fijo"), false)
+option("scroll", "historyLines", tr("History rows", "Verlaufszeilen", "Lignes d’historique", "Filas del historial"), 6, 1, 16)
+option("scroll", "historyTime", tr("Timestamps", "Zeitangaben", "Horodatage", "Hora"), false)
+
+option("position", "showGrid", tr("Placement grid", "Platzierungsraster", "Grille de placement", "Cuadrícula"), false)
+option("position", "gridSize", tr("Grid spacing", "Rasterabstand", "Pas de la grille", "Paso de cuadrícula"), 20, 8, 80, 2)
+option("position", "snap", tr("Snap to grid and edges", "An Raster und Kanten einrasten", "Aligner sur la grille et les bords", "Ajustar a cuadrícula y bordes"), false)
+option("position", "groupGap", tr("Group spacing", "Gruppenabstand", "Espacement du groupe", "Espacio del grupo"), 8, 0, 60)
+for _, kind in ipairs({"keyboard","mouse","controller","text"}) do
+    option("position", kind.."Grouped", tr("Group", "Gruppieren", "Grouper", "Agrupar").." · "..labels[kind], false)
+end
+
+function addon.DisplayValue(spec, value)
+    if spec.low then
+        local n = tonumber(value) or spec.default
+        if n ~= n then return spec.default end
+        return math.max(spec.low, math.min(spec.high, math.floor(n + .5)))
+    elseif spec.choices then
+        return spec.choices[value] and value or spec.default
+    elseif type(spec.default) == "boolean" then
+        return value == true
+    elseif type(value) == "string" and #value == 8 and value:match("^%x+$") then
+        return value:upper()
+    end
+    return spec.default
+end
+
+function addon.InitDisplayOptions(db)
+    for _, spec in ipairs(options) do
+        db[spec.key] = addon.DisplayValue(spec, db[spec.key])
+    end
+    if type(db.customKeys) ~= "string" or not db.customKeys:match("%S") then db.customKeys = "Q W E R A S D F" end
+    db.groupX, db.groupY = tonumber(db.groupX), tonumber(db.groupY)
+end
+
+function addon.ApplyFont(font, size, face, outline)
+    local source = face == "number" and NumberFontNormal or face == "chat" and ChatFontNormal
+        or face and GameFontNormalLarge or GameFontHighlightSmall
+    local path, height, flags = (source or font):GetFont()
+    if not path then return end
+    if outline and outline ~= "default" then flags = outline == "none" and "" or outline end
+    font:SetFont(path, size == 0 and height or math.max(6, size), flags or "")
+end

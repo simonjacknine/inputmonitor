@@ -22,6 +22,16 @@ Install **Input Monitor** through [CurseForge](https://www.curseforge.com/wow/ad
 
 **Try a captions-only setup.** Leave **Keyboard** enabled under **Input sources**, turn off **Device overlay** and enable **Scrolling Combat Text**. With **Show combinations** enabled, close the settings, hold Ctrl and tap G. The combination appears when you release G. Use `/inputmonitor place text` to move it.
 
+## Customize your display
+
+Open **Live preview** from settings or type `/inputmonitor preview`. Drag the window beside the settings and switch between devices and sample captions. Preview inputs stay out of your history. Press Escape to close the window.
+
+- **Device overlay** lets you scale each device from 50 to 200% and set separate highlights. Active labels automatically switch between black and white for contrast. Choose Full/TKL, 75%, 65%, 60%, WASD or Custom. Under **Choose keys**, enter a list such as `Q W E R SPACE LCTRL` in display order. Keys outside the diagram still appear in captions. Adjust keyboard label size, borders and rounded corners independently.
+- **Stick and trigger travel** displays moving dots and trigger bars when the client supplies mapped axes. Digital highlights remain available.
+- **Position** supports a grid, snapping and numeric coordinates. X and Y locate the center in UI units from the bottom left of the screen. Select **Group** for each member and position any member to move the group. Ungrouping restores the individual anchor. **Reset position** removes only that member from the group.
+- **Scrolling Combat Text** supports font, size, outline, speed and 1 to 9 lanes. Disable the global text color to use separate device colors. Merge repeats within 0.65 seconds into captions such as `W × 4`. With combinations enabled, modifiers also work with wheel input detected through camera zoom.
+- **Fixed history** shows 1 to 16 rows with optional timestamps. Switching modes or hiding the display clears the list. Keyboard entries disappear when an edit box gains focus. History is never saved.
+
 ## Patch notes in Addon Gazette
 
 On WoW Forever, install [Addon Gazette](https://github.com/simonjacknine/addongazette) alongside InputMonitor to browse patch notes in the game. Open `/gazette` and select the star next to **InputMonitor** to subscribe to Daily News.
@@ -33,12 +43,16 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | Command | Action |
 | --- | --- |
 | `/inputmonitor` or `/inputmonitor options` | Open settings outside combat. |
-| `/inputmonitor place keyboard` | Pick a fixed position outside combat. Replace `keyboard` with `mouse`, `controller` or `text` for another display. Left-click to save or right-click to cancel. |
+| `/inputmonitor place keyboard` | Pick a fixed position outside combat. Replace `keyboard` with `mouse`, `controller` or `text` for another display. Left-click to save. Right-click or press Escape to cancel. Entering combat cancels placement. |
+| `/inputmonitor preview text` | Toggle a preview for `keyboard`, `mouse`, `controller` or `text`. |
+| `/inputmonitor keys W A S D SPACE` | Select and show a custom set of keys. |
+| `/inputmonitor pos mouse 400 300` | Center the mouse or its group at X 400 and Y 300. |
+| `/inputmonitor reset mouse` | Reset only the mouse position. Also accepts `keyboard`, `controller` and `text`. |
 | `/inputmonitor lock` | Cancel placement and keep the previous position. |
 | `/inputmonitor show` or `/inputmonitor hide` | Show or hide the selected displays together. |
 | `/inputmonitor alpha 30` | Set background transparency for devices and captions. The range is 0 (opaque) to 100 (fully transparent). |
 | `/inputmonitor cursor bottomright` | Anchor the keyboard to the pointer, or the captions in text-only mode. Choose `bottomright`, `bottomleft`, `topright`, `topleft` or `fixed`. |
-| `/inputmonitor reset` | Restore display settings and positions to their defaults. |
+| `/inputmonitor reset` | Show InputMonitor and restore default display settings and positions. |
 
 ## Troubleshooting
 

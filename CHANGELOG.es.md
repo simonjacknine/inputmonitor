@@ -1,5 +1,25 @@
 # InputMonitor – Notas de versión
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- Usa /inputmonitor preview para probar distribuciones, efectos y texto flotante. Los ejemplos no se guardan en el historial.
+- Elige un teclado del 75 %, 65 %, 60 % o solo las teclas WASD. Selecciona tus propias teclas con /inputmonitor keys W A S D SPACE.
+- Ajusta el tamaño de cada dispositivo del 50 al 200 % y elige su color de resaltado. Personaliza las etiquetas, los bordes y las esquinas redondeadas de las teclas.
+- Agrupa los paneles, alínealos con la cuadrícula o introduce coordenadas exactas. Al desagruparlos, cada panel recupera su posición individual.
+- Muestra el movimiento de las palancas y la presión de los gatillos si el juego proporciona los valores de los ejes.
+- Activa un historial temporal de hasta 16 líneas con marcas de tiempo opcionales. Agrupa las repeticiones en una sola entrada como W × 4.
+
+### Changed
+
+- Elige la fuente, el contorno, la velocidad, los colores de los dispositivos y el número de carriles del texto flotante. Los giros de rueda detectados mediante el zoom incluyen las teclas modificadoras pulsadas.
+
+### Fixed
+
+- Abrir el chat cancela las combinaciones de teclas pendientes. Desconectar el mando ya no repite entradas ni activa combinaciones.
+- Cambiar la distribución actualiza las etiquetas de las teclas pulsadas. Entrar en combate cancela la colocación y restablecer el complemento vuelve a mostrarlo.
+
 ## [1.1.5] - 2026-12-12
 
 ### Added

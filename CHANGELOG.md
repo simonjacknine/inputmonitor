@@ -1,5 +1,25 @@
 # InputMonitor changelog
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- Open /inputmonitor preview to try layouts, effects and captions with sample inputs that stay out of your history.
+- Choose a 75%, 65%, 60% or WASD keyboard view, or pick your own keys with /inputmonitor keys W A S D SPACE.
+- Scale each device from 50% to 200% and choose its highlight color. Customize keyboard labels, borders and rounded corners.
+- Group displays, snap them to a grid or enter exact coordinates. Ungrouping restores each display's own position.
+- Show stick movement and trigger pressure when the game client provides axis data.
+- Switch to a temporary history of up to 16 lines with optional timestamps. Merge repeated inputs into a single entry such as W × 4.
+
+### Changed
+
+- Choose the font, outline, speed, device colors and number of lanes for scrolling text. Wheel inputs detected through camera zoom now include held modifiers.
+
+### Fixed
+
+- Opening chat clears pending keyboard combinations. Disconnecting a controller no longer repeats inputs or completes a combination.
+- Changing layouts updates held key labels. Entering combat cancels placement, and resetting the addon makes it visible again.
+
 ## [1.1.5] - 2026-12-12
 
 ### Added

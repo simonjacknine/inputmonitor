@@ -47,13 +47,15 @@ local function offsets(point, width, height)
     return width * xFactor, height * yFactor
 end
 
-local function splitDevicePositions(db, legacy)
-    local sizes = addon.DeviceDimensions
+local function splitDevicePositions(db, legacy, board)
+    local sizes = {}
+    for _, kind in ipairs(deviceOrder) do sizes[kind] = {board:GetSize(kind)} end
     local showKeyboard, showMouse, showPad = db.showKeyboard ~= false, db.showMouse ~= false, db.showController ~= false
     local rowWidth = (showKeyboard and sizes.keyboard[1] or 0) + (showMouse and sizes.mouse[1] or 0)
     if showKeyboard and showMouse then rowWidth = rowWidth + 7 end
     local width = math.max(240, rowWidth + 10, showPad and sizes.controller[1] + 10 or 0)
-    local rowHeight = rowWidth > 0 and sizes.keyboard[2] + 10 or 0
+    local rowHeight = math.max(showKeyboard and sizes.keyboard[2] or 0, showMouse and sizes.mouse[2] or 0)
+    if rowHeight > 0 then rowHeight = rowHeight + 10 end
     local height = rowHeight + (showPad and sizes.controller[2] + (rowHeight > 0 and 5 or 10) or 0)
     local rowX = (width - rowWidth) / 2
     local fixedX, fixedY = offsets(legacy.point, width, height)
@@ -74,16 +76,18 @@ local function splitDevicePositions(db, legacy)
             cursorY = cursor.point and cursor.y + cursorY - y or nil,
         }
     end
-    return result
+    return result, math.max(490, 210 + height + 1)
 end
 
-function addon.InitializePositions(db)
-    local migrated = splitDevicePositions(db, normalizePosition(db.devicePosition, db, false))
+local function initializePositions(db, board)
+    local migrated, scrollY = splitDevicePositions(db, normalizePosition(db.devicePosition, db, false), board)
     for _, kind in ipairs(deviceOrder) do
         local key = keys[kind]
         db[key] = normalizePosition(db[key], migrated[kind], false)
     end
-    db.scrollPosition = normalizePosition(db.scrollPosition, db, true)
+    local scroll = normalizePosition(db.scrollPosition, db, true)
+    if not db.scrollPosition and not db.y then scroll.y = scrollY end
+    db.scrollPosition = scroll
     db.point, db.relativePoint, db.x, db.y, db.cursorAnchor, db.devicePosition = nil, nil, nil, nil, nil, nil
 end
 
@@ -118,6 +122,23 @@ local function anchorFixed(placement)
     anchor(placement, config.point, config.relativePoint, config.x, config.y)
 end
 
+-- Clamp the complete travel area, including wider captions. Only adjust
+-- the displayed offset so a saved point survives direction and scale changes.
+local function anchorText(placement, bounds, point, relativePoint, x, y, fixed)
+    local width, height = UIParent:GetSize()
+    if fixed then
+        if placement.fixedWidth == width and placement.fixedHeight == height then return end
+        placement.fixedWidth, placement.fixedHeight = width, height
+    end
+    local w, h = 2 * bounds.halfWidth, 2 * bounds.halfHeight
+    local rx, ry = offsets(relativePoint, width, height)
+    local px, py = offsets(point, w, h)
+    local left, top = rx + x - px, ry - y - py
+    local safeLeft = math.max(bounds.left, math.min(left, width - w - bounds.right))
+    local safeTop = math.max(bounds.top, math.min(top, height - h - bounds.bottom))
+    anchor(placement, point, relativePoint, x + (safeLeft - left), y + (top - safeTop))
+end
+
 local Positions = {}
 Positions.__index = Positions
 
@@ -134,15 +155,20 @@ end
 function Positions:Layout()
     self.scrollLayout.changed = false
     local groups = {}
-    local gap = 8
+    local gap = self.db.groupGap
     for _, placement in ipairs(self.ordered) do
         placement.group = nil
+        placement.fixedWidth = nil
         local mode = placement.config.mode
-        local choice = choices[mode]
-        if placement.visible and placement ~= self.editing and choice.point then
+        local fixedGroup = self.db[placement.kind.."Grouped"]
+        -- Use one shared origin for linked displays. Their own positions
+        -- (including cursor and nameplate modes) remain untouched.
+        if fixedGroup then mode = "group" end
+        local choice = fixedGroup and choices.bottomright or choices[mode]
+        if placement.visible and (fixedGroup or placement ~= self.editing) and choice.point then
             local group = groups[mode]
             if not group then
-                group = { first = placement, width = 0, height = 0, rowWidth = 0, rowY = 0 }
+                group = { first = placement, width = 0, height = 0, rowWidth = 0, rowY = 0, fixed = fixedGroup }
                 groups[mode] = group
             end
             local secondRow = placement.kind == "controller" or placement.kind == "text"
@@ -178,19 +204,65 @@ local function groupOrigin(cursor, offset, size, limit)
     return math.max(0, math.min(limit - size, start))
 end
 
+local function magnet(value, target)
+    if math.abs(target-value) <= 6 then return target end
+    return value
+end
+
+local function clampCenter(value, size, limit)
+    if size >= limit then return limit / 2 end
+    return math.max(size/2, math.min(limit-size/2, value))
+end
+
+function Positions:PickerPoint(x, y)
+    if not x then x, y = cursorPosition() end
+    local item, db = self.editing, self.db
+    if not db.snap then return x, y end
+    local w,h = item.frame:GetSize()
+    if item.group then w,h = item.group.width, item.group.height end
+    local step = db.gridSize
+    x, y = math.floor(x/step+.5)*step, math.floor(y/step+.5)*step
+    local width, height = UIParent:GetSize()
+    x, y = magnet(x, width/2), magnet(y, height/2)
+    for _, other in ipairs(self.ordered) do
+        local f = other.frame
+        if other.visible and other ~= item and (not item.group or item.group ~= other.group)
+            and f.GetLeft and f:GetLeft() and not choices[other.config.mode].unit then
+            x = magnet(magnet(x, f:GetLeft()-w/2-db.groupGap), f:GetRight()+w/2+db.groupGap)
+            y = magnet(magnet(y, f:GetBottom()-h/2-db.groupGap), f:GetTop()+h/2+db.groupGap)
+        end
+    end
+    return clampCenter(x,w,width), clampCenter(y,h,height)
+end
+
 function Positions:Update()
     local cursorX, cursorY
     for _, placement in ipairs(self.ordered) do
         local editing = self.editing == placement
         if placement.visible or editing then
             local choice = choices[placement.config.mode]
-            if editing or choice.point then
+            local fixed = placement.group and placement.group.fixed
+            if fixed then
+                local group = placement.group
+                if placement == group.first then
+                    local width, height = UIParent:GetSize()
+                    local x, y = self.db.groupX or width/2, self.db.groupY or height/2
+                    if self.editing and self.editing.group == group then
+                        if not cursorX then cursorX, cursorY = cursorPosition() end
+                        x, y = self:PickerPoint(cursorX, cursorY)
+                    end
+                    group.x = clampCenter(x,group.width,width) - group.width/2
+                    group.y = clampCenter(y,group.height,height) + group.height/2
+                end
+                anchor(placement, "TOPLEFT", "BOTTOMLEFT", group.x + placement.groupX, group.y + placement.groupY)
+            elseif editing then
+                if not cursorX then cursorX, cursorY = cursorPosition() end
+                anchor(placement, "CENTER", "BOTTOMLEFT", self:PickerPoint(cursorX, cursorY))
+            elseif choice.point then
                 if cursorX == nil then cursorX, cursorY = cursorPosition() end
                 local config = placement.config
                 local group = placement.group
-                if editing then
-                    anchor(placement, "CENTER", "BOTTOMLEFT", cursorX, cursorY)
-                elseif group and (group.first ~= group.last or placement.kind == "text") then
+                if group and (group.first ~= group.last or placement.kind == "text") then
                     if placement == group.first then
                         local width, height = UIParent:GetSize()
                         -- A standalone caption retains its normal origin away from edges.
@@ -206,15 +278,18 @@ function Positions:Update()
                 else
                     anchor(placement, choice.point, "BOTTOMLEFT", cursorX + choice.x, cursorY + choice.y)
                 end
-            elseif choice.unit then
-                local ok, x, y = pcall(readNameplate, choice.unit)
-                if ok and x then
-                    anchor(placement, "CENTER", "BOTTOMLEFT", x + choice.x, y + choice.y)
-                elseif choice.unit == "player" then
-                    anchor(placement, "CENTER", "CENTER", choice.x, -20)
-                else
-                    anchorFixed(placement)
+            elseif placement.kind == "text" then
+                local config = placement.config
+                local point, relative, x, y = config.point, config.relativePoint, config.x, config.y
+                if choice.unit then
+                    local ok, unitX, unitY = pcall(readNameplate, choice.unit)
+                    if ok and unitX then
+                        point, relative, x, y = "CENTER", "BOTTOMLEFT", unitX + choice.x, unitY + choice.y
+                    elseif choice.unit == "player" then
+                        point, relative, x, y = "CENTER", "CENTER", choice.x, -20
+                    end
                 end
+                anchorText(placement, self.scrollLayout, point, relative, x, y, not choice.unit)
             else
                 anchorFixed(placement)
             end
@@ -237,8 +312,52 @@ end
 
 function Positions:Save(placement, point, relativePoint, x, y)
     local config = placement.config
+    placement.fixedWidth = nil
     config.point, config.relativePoint, config.x, config.y = point, relativePoint, x, y
     self.onFixed(placement.kind)
+end
+
+function Positions:SetCoordinates(kind, x, y)
+    if self.db[kind.."Grouped"] then
+        self.db.groupX, self.db.groupY = x, y
+    else
+        self:Save(self.placements[kind], "CENTER", "BOTTOMLEFT", x, y)
+    end
+    self:Layout()
+end
+
+function Positions:GetCoordinates(kind)
+    local width, height = UIParent:GetSize()
+    if self.db[kind.."Grouped"] then return self.db.groupX or width/2, self.db.groupY or height/2 end
+    local item = self.placements[kind]
+    local c = item.config
+    local rx, ry = offsets(c.relativePoint, width, height)
+    local w, h = item.frame:GetSize()
+    local px, py = offsets(c.point, w, h)
+    return rx + c.x - px + w/2, height - ry + c.y + py - h/2
+end
+
+function Positions:DrawGrid()
+    local width, height = UIParent:GetSize()
+    local step = self.db.gridSize
+    local n = 0
+    local function line(x, y, w, h)
+        n = n + 1
+        local texture = self.grid[n] or self.picker:CreateTexture(nil, "BACKGROUND")
+        self.grid[n] = texture
+        texture:ClearAllPoints()
+        texture:SetPoint("BOTTOMLEFT", self.picker, "BOTTOMLEFT", x, y)
+        texture:SetSize(w,h)
+        texture:SetColorTexture(.55, .82, 1, .2)
+        texture:Show()
+    end
+    if self.db.showGrid then
+        for x = step, width, step do line(x, 0, 1, height) end
+        for y = step, height, step do line(0, y, width, 1) end
+        line(width/2, 0, 2, height)
+        line(0, height/2, width, 2)
+    end
+    for i = n+1, #self.grid do self.grid[i]:Hide() end
 end
 
 function Positions:StopEditing()
@@ -246,6 +365,7 @@ function Positions:StopEditing()
     local placement = self.editing
     self.editing = nil
     self.onPickFinished = nil
+    self.picker:UnregisterEvent("PLAYER_REGEN_DISABLED")
     self.picker:Hide()
     placement.background:Hide()
     self.onChanged()
@@ -262,20 +382,31 @@ function Positions:StartEditing(kind, onPickFinished)
     self.editing = placement
     self.onPickFinished = onPickFinished
     placement.background:Show()
+    self.picker:RegisterEvent("PLAYER_REGEN_DISABLED")
+    self:DrawGrid()
     self.picker:Show()
     self.onChanged()
 end
 
-function Positions:Reset()
+function Positions:Reset(only)
     self:StopEditing()
-    local defaults = splitDevicePositions(self.db, { mode = "fixed", point = "BOTTOM",
-        relativePoint = "BOTTOM", x = 0, y = 210 })
-    for _, placement in ipairs(self.ordered) do
-        local config = defaults[placement.kind]
-        if config then self:Save(placement, config.point, config.relativePoint, config.x, config.y)
-        else self:Save(placement, "BOTTOM", "BOTTOM", 0, 490) end
+    if not only then
+        self.db.groupX, self.db.groupY = nil, nil
+        for _, spec in ipairs(addon.DisplayOptions) do
+            if spec.page == "position" then self.db[spec.key] = spec.default end
+        end
     end
-    self:Update()
+    local defaults, scrollY = splitDevicePositions(self.db, { mode = "fixed", point = "BOTTOM",
+        relativePoint = "BOTTOM", x = 0, y = 210 }, self.board)
+    for _, placement in ipairs(self.ordered) do
+        if not only or only == placement.kind then
+            self.db[placement.kind.."Grouped"] = false
+            local config = defaults[placement.kind]
+            if config then self:Save(placement, config.point, config.relativePoint, config.x, config.y)
+            else self:Save(placement, "BOTTOM", "BOTTOM", 0, scrollY) end
+        end
+    end
+    self:Layout()
 end
 
 function Positions:SetDeviceTransparency(percent)
@@ -295,27 +426,38 @@ local function addPlacement(positions, kind, frame, config)
     background:Hide()
 end
 
-function addon.CreatePositions(frames, db, scrollLayout, onChanged, onFixed, onWheel)
+function addon.CreatePositions(frames, db, board, scrollLayout, onChanged, onFixed, onWheel)
+    initializePositions(db, board)
     local positions = setmetatable({ placements = {}, ordered = {}, onChanged = onChanged, onFixed = onFixed, db = db }, Positions)
     positions.scrollLayout = scrollLayout
+    positions.board = board
     for _, kind in ipairs(placementOrder) do
         addPlacement(positions, kind, frames[kind], db[keys[kind]])
     end
 
     local picker = CreateFrame("Frame", "InputMonitorPositionPicker", UIParent)
+    positions.grid = {}
+    table.insert(UISpecialFrames, "InputMonitorPositionPicker")
+    picker:SetScript("OnHide", function()
+        if positions.editing then positions:StopEditing() end
+    end)
     picker:SetAllPoints(UIParent)
     picker:SetFrameStrata("TOOLTIP")
     picker:SetFrameLevel(10100)
     picker:EnableMouse(true)
     picker:EnableMouseWheel(true)
+    picker:SetScript("OnEvent", function() positions:StopEditing() end)
     picker:SetScript("OnMouseWheel", function(_, delta) onWheel(delta) end)
     local hint = picker:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     hint:SetPoint("TOP", 0, -88)
     hint:SetText(L.pickHint)
     picker:SetScript("OnMouseDown", function(_, button)
+        if not positions.editing or InCombatLockdown() then
+            positions:StopEditing()
+            return
+        end
         if button == "LeftButton" then
-            local x, y = cursorPosition()
-            positions:Save(positions.editing, "CENTER", "BOTTOMLEFT", x, y)
+            positions:SetCoordinates(positions.editing.kind, positions:PickerPoint())
         elseif button ~= "RightButton" then
             return
         end

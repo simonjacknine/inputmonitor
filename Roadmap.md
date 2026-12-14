@@ -37,13 +37,15 @@ Das [Prüfprotokoll](docs/test-1.1.4.md) enthält den Vergleich mit 1.1.3 und di
 
 ## 1.2.0 – Darstellung und Vorschau
 
-- [ ] Größe je Anzeige, Tastengröße, Schriftgröße, Rahmenbreite und Tastenabstände einstellbar machen.
-- [ ] Neben Vollformat und TKL auch 75 %, 65 %, 60 % und einen WASD-Ausschnitt anbieten. Eine freie Tastenauswahl und eine Ansicht mit zuletzt verwendeten Tasten ergänzen.
+- [x] Geräte einzeln skalieren und Schriftgröße, Rahmenbreite, abgerundete Tasten und Hervorhebungsfarben anbieten.
+- [ ] Tastengröße und Tastenabstände unabhängig von der Geräteskalierung einstellbar machen.
+- [x] Neben Vollformat und TKL auch 75 %, 65 %, 60 %, WASD und eine freie Tastenauswahl anbieten.
+- [ ] Eigene Geräteansicht mit zuletzt verwendeten Tasten ergänzen.
 - [ ] Mausvarianten für 3, 5, 8, 12 und 17 Tasten anbieten. Zusätzliche Tastenreihen unter dem Gehäuse ausblendbar machen.
-- [ ] Analogsticks beweglich darstellen und Trigger stufenlos anzeigen, sofern der Client Achsenwerte liefert.
-- [ ] Farben für aktive Tasten, Beschriftungen und Rahmen sowie die Deckkraft von Gehäuse, Tasten und Schrift getrennt einstellen.
-- [ ] Abstände innerhalb von Gruppen, Raster, Einrasten und numerische Koordinaten ergänzen. Gespeicherte Einzelpositionen beim Wechsel bewahren.
-- [ ] Eine Live-Vorschau mit simulierten Eingaben für Layouts, Effekte und Text anbieten.
+- [x] Analogsticks beweglich darstellen und Trigger stufenlos anzeigen, sofern der Client Achsenwerte liefert.
+- [ ] Farben für Beschriftungen und Rahmen sowie die Deckkraft von Gehäuse, Tasten und Schrift getrennt einstellen.
+- [x] Abstände innerhalb von Gruppen, Raster, Einrasten und numerische Koordinaten ergänzen. Gespeicherte Einzelpositionen beim Wechsel bewahren.
+- [x] Eine Live-Vorschau mit simulierten Eingaben für Layouts, Effekte und Text anbieten.
 
 ## 1.3.0 – Profile und automatische Sichtbarkeit
 
@@ -54,9 +56,10 @@ Das [Prüfprotokoll](docs/test-1.1.4.md) enthält den Vergleich mit 1.1.3 und di
 
 ## 1.4.0 – Laufschrift und Eingabeverlauf
 
-- [ ] Als Alternative zur Laufschrift einen festen Verlauf mit einstellbarer Zeilenzahl, Zeitangaben und Gerätefarben anbieten.
-- [ ] Wiederholungen wie `W × 4` auf Wunsch zusammenfassen. Kombinationen als eine Eingabe behandeln.
-- [ ] Schriftarten, Konturen, Schatten, dynamische Abstände und weitere Animationen für die Laufschrift ergänzen.
+- [x] Als Alternative zur Laufschrift einen festen Verlauf mit einstellbarer Zeilenzahl, Zeitangaben und Gerätefarben anbieten.
+- [x] Wiederholungen wie `W × 4` auf Wunsch zusammenfassen. Kombinationen als eine Eingabe behandeln.
+- [x] Schriftarten, Größe, Konturen, Geschwindigkeit, Anzahl der Textbahnen und Kombinationen mit dem Mausrad ergänzen.
+- [ ] Schatten, dynamische Abstände und weitere Animationen für die Laufschrift ergänzen.
 
 ## 1.5.0 – Lokale Sitzungsstatistik
 
@@ -65,5 +68,5 @@ Das [Prüfprotokoll](docs/test-1.1.4.md) enthält den Vergleich mit 1.1.3 und di
 
 ## Versionsübergreifende Codequalität
 
-- [ ] Die Test-Suite bei Pushes und Pull Requests gegen `main` ausführen. Die Paketprüfung beim Release-Tag beibehalten.
+- [x] Die Test-Suite bei Pushes und Pull Requests gegen `main` ausführen. Die Paketprüfung beim Release-Tag beibehalten.
 - [ ] Eingabeerkennung, Laufschrift und Einstellungen schrittweise aus `Core.lua` auslagern. Pro Schritt die Ladefolge im TOC, bestehende Einstellungen und die unterstützten Clients prüfen.

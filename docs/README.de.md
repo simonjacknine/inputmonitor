@@ -22,6 +22,16 @@ Installiere **Input Monitor** über [CurseForge](https://www.curseforge.com/wow/
 
 **So zeigst du nur die Laufschrift an.** Lass unter **Eingabequellen** die **Tastatur** aktiviert. Schalte die **Geräteansicht** aus und **Scrolling Combat Text** ein. Aktiviere **Tastenkombinationen anzeigen** und schließe die Einstellungen. Halte Strg gedrückt und tippe G an. Sobald du G loslässt, erscheint die Kombination. Mit `/inputmonitor place text` verschiebst du die Laufschrift.
 
+## Darstellung anpassen
+
+Öffne die **Live-Vorschau** über die Einstellungen oder mit `/inputmonitor preview`. Ziehe das Fenster neben die Einstellungen und wechsle zwischen Tastatur, Maus, Controller und Text. Die Beispiele verändern deinen Eingabeverlauf nicht. Escape schließt das Fenster.
+
+- **Geräteansicht** bietet pro Gerät eine Größe von 50 bis 200 % und eine eigene Hervorhebungsfarbe. Die Beschriftung aktiver Tasten wechselt für besseren Kontrast automatisch zwischen Schwarz und Weiß. Wähle Vollformat/TKL, 75 %, 65 %, 60 %, WASD oder **Eigene Auswahl**. Unter **Tasten auswählen** gibst du etwa `Q W E R SPACE LCTRL` ein. Die Reihenfolge bestimmt die Anordnung. Tasten außerhalb des Ausschnitts bleiben in der Laufschrift verfügbar. Schriftgröße, Rahmen und abgerundete Ecken gelten für die Tastatur.
+- **Stick- und Triggerbewegung** zeigt die Richtung und Stärke der Stickbewegung mit Punkten und den Triggerweg mit Balken. Die Anzeige hängt von den Achsenwerten des Clients ab. Die normale Tastenbeleuchtung bleibt nutzbar.
+- **Position** bietet ein Raster, magnetisches Einrasten und X/Y-Eingaben. Koordinaten beziehen sich auf die Mitte der Anzeige in UI-Einheiten ab der linken unteren Bildschirmecke. Aktiviere **Gruppieren** für alle gewünschten Anzeigen und platziere eine davon. Das verschiebt die Gruppe gemeinsam. Beim Ausschalten der Gruppierung gilt wieder die gespeicherte Einzelposition. **Position zurücksetzen** löst nur diese Anzeige aus der Gruppe.
+- **Scrolling Combat Text** bietet Schriftart, Größe, Kontur, Geschwindigkeit und 1 bis 9 Textbahnen. Für getrennte Gerätefarben deaktiviere die einheitliche Textfarbe. Wiederholungen innerhalb von 0,65 Sekunden lassen sich zu `W × 4` bündeln. Wenn Kombinationen aktiviert sind, erscheint auch `STRG + Mausrad hoch`, sofern WoW die Mausradbewegung als Kamerazoom meldet.
+- **Fester Verlauf** ersetzt die Bewegung durch 1 bis 16 Zeilen mit optionaler Uhrzeit. Der Verlauf wird beim Moduswechsel oder Ausblenden geleert und nicht gespeichert. Bei Chatfokus entfernt InputMonitor die Tastatureinträge.
+
 ## Versionshinweise in Addon Gazette
 
 Auf WoW Forever kannst du [Addon Gazette](https://github.com/simonjacknine/addongazette) zusätzlich zu InputMonitor installieren, um Versionshinweise im Spiel zu lesen. Öffne mit `/gazette` den Katalog und wähle den Stern neben **InputMonitor**, um die **Daily News** zu abonnieren.
@@ -33,12 +43,16 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | Befehl | Funktion |
 | --- | --- |
 | `/inputmonitor` oder `/inputmonitor options` | Einstellungen außerhalb des Kampfes öffnen. |
-| `/inputmonitor place keyboard` | Außerhalb des Kampfes eine feste Position wählen. Ersetze `keyboard` durch `mouse`, `controller` oder `text`, um eine andere Anzeige zu platzieren. Linksklick speichert, Rechtsklick bricht ab. |
+| `/inputmonitor place keyboard` | Außerhalb des Kampfes eine feste Position wählen. Ersetze `keyboard` durch `mouse`, `controller` oder `text`, um eine andere Anzeige zu platzieren. Linksklick speichert, Rechtsklick oder Escape bricht ab. Bei Kampfbeginn bricht die Platzierung automatisch ab. |
+| `/inputmonitor preview text` | Vorschau für `keyboard`, `mouse`, `controller` oder `text` öffnen oder schließen. |
+| `/inputmonitor keys W A S D SPACE` | Eigene Tastenauswahl setzen und anzeigen. |
+| `/inputmonitor pos mouse 400 300` | Mittelpunkt der Maus oder ihrer Gruppe auf X 400 und Y 300 setzen. |
+| `/inputmonitor reset mouse` | Nur die Mausposition zurücksetzen. Auch mit `keyboard`, `controller` und `text` möglich. |
 | `/inputmonitor lock` | Platzierung abbrechen und die vorherige Position beibehalten. |
 | `/inputmonitor show` oder `/inputmonitor hide` | Ausgewählte Anzeigen gemeinsam ein- oder ausblenden. |
 | `/inputmonitor alpha 30` | Hintergrundtransparenz für Geräte und Laufschrift einstellen. Der Wert reicht von 0 (deckend) bis 100 (vollständig transparent). |
 | `/inputmonitor cursor bottomright` | Tastatur am Mauszeiger verankern. Im reinen Textmodus gilt der Befehl für die Laufschrift. Zur Auswahl stehen `bottomright`, `bottomleft`, `topright`, `topleft` und `fixed`. |
-| `/inputmonitor reset` | Anzeigeeinstellungen und Positionen auf die Standardwerte zurücksetzen. |
+| `/inputmonitor reset` | InputMonitor einblenden und Anzeigeeinstellungen sowie Positionen auf die Standardwerte zurücksetzen. |
 
 ## Häufige Fragen
 

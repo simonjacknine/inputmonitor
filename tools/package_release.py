@@ -6,6 +6,16 @@ import sys
 import zipfile
 
 
+REQUIRED_ART = {
+    "InputMonitor/Art/Rounded.tga",
+    "InputMonitor/Art/PlayStation.tga", "InputMonitor/Art/Xbox.tga",
+    *(f"InputMonitor/Art/Mouse/{name}.tga" for name in (
+        "button", "sport", "ergo", "mmo", "trackball", "retro",
+        "ember", "jade", "cinder", "glacier", "cloud",
+    )),
+}
+
+
 def build(root, tag, output):
     match = re.fullmatch(r"v([0-9]+\.[0-9]+\.[0-9]+)(?:-hotfix)?", tag)
     if not match:
@@ -28,8 +38,11 @@ def build(root, tag, output):
     for art in sorted((addon / "Art").rglob("*")):
         if art.is_file() and art.suffix.lower() in {".tga", ".blp"}:
             files[art.relative_to(root).as_posix()] = art
-    if len(files) <= 2 or not any(name.startswith("InputMonitor/Art/") for name in files):
-        raise ValueError("Missing addon scripts or artwork")
+    if "InputMonitor/Core.lua" not in files:
+        raise ValueError("Missing InputMonitor/Core.lua in TOC")
+    missing = REQUIRED_ART.difference(files)
+    if missing:
+        raise ValueError(f"Missing artwork: {', '.join(sorted(missing))}")
     contents = {name: path.read_bytes() for name, path in files.items()}
     output.mkdir(parents=True, exist_ok=True)
     package = output / f"InputMonitor-{tag[1:]}.zip"

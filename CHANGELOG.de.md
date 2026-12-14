@@ -1,5 +1,25 @@
 # InputMonitor – Änderungen
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- Probiere mit /inputmonitor preview Layouts, Effekte und Laufschrift aus. Die Beispiele erscheinen nicht in deinem Eingabeverlauf.
+- Wähle eine Tastaturansicht mit 75 %, 65 %, 60 % oder WASD. Mit /inputmonitor keys W A S D SPACE stellst du deine eigene Auswahl zusammen.
+- Stelle für jedes Gerät die Größe von 50 bis 200 % und die Hervorhebungsfarbe ein. Passe Beschriftung, Rahmen und abgerundete Ecken der Tasten an.
+- Gruppiere Anzeigen, lass sie am Raster einrasten oder gib genaue Koordinaten ein. Nach dem Aufheben der Gruppierung gelten wieder die Einzelpositionen.
+- Zeige Stickbewegungen und den Druck auf die Trigger an, wenn der Spielclient Achsenwerte liefert.
+- Wechsle zu einem temporären Verlauf mit bis zu 16 Zeilen und optionaler Uhrzeit. Wiederholungen lassen sich zu einem Eintrag wie W × 4 bündeln.
+
+### Changed
+
+- Wähle Schriftart, Kontur, Geschwindigkeit, Gerätefarben und Anzahl der Textbahnen. Beim Kamerazoom erkannte Mausradeingaben zeigen auch gedrückte Modifikatortasten.
+
+### Fixed
+
+- Beim Öffnen des Chats werden ausstehende Tastenkombinationen verworfen. Ein getrennter Controller löst keine Wiederholungen oder Kombinationen mehr aus.
+- Beim Layoutwechsel aktualisieren sich die Beschriftungen gehaltener Tasten. Kampfbeginn bricht die Platzierung ab. Ein Zurücksetzen blendet das Addon wieder ein.
+
 ## [1.1.5] - 2026-12-12
 
 ### Added
