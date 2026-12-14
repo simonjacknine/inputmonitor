@@ -1,5 +1,25 @@
 # InputMonitor – Notes de version
 
+## [1.2.0] - 2026-12-14
+
+### Added
+
+- Utilisez /inputmonitor preview pour essayer les dispositions, les effets et le texte défilant. Les exemples restent en dehors de votre historique.
+- Choisissez un clavier à 75 %, 65 %, 60 % ou limité à WASD. Sélectionnez vos propres touches avec /inputmonitor keys W A S D SPACE.
+- Réglez la taille de chaque appareil de 50 à 200 % et sa couleur de surbrillance. Personnalisez les légendes, les bordures et les coins arrondis des touches.
+- Groupez les affichages, alignez-les sur une grille ou saisissez des coordonnées précises. Dissocier les affichages rétablit leurs positions individuelles.
+- Affichez les mouvements des sticks et la pression sur les gâchettes si le jeu fournit les valeurs des axes.
+- Passez à un historique temporaire de 16 lignes maximum avec horodatage facultatif. Regroupez les répétitions en une seule entrée comme W × 4.
+
+### Changed
+
+- Réglez la police, le contour, la vitesse, les couleurs des appareils et le nombre de couloirs du texte défilant. Les mouvements de molette détectés via le zoom incluent les modificateurs maintenus.
+
+### Fixed
+
+- Ouvrir la discussion annule les combinaisons de touches en attente. Débrancher la manette ne répète plus les entrées et ne déclenche plus de combinaison.
+- Changer de disposition actualise les légendes des touches maintenues. Le combat interrompt le placement et la réinitialisation réaffiche l’addon.
+
 ## [1.1.5] - 2026-12-12
 
 ### Added

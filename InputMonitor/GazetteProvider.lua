@@ -109,6 +109,49 @@ if language == "deDE" then
             ["locale"] = "deDE",
             ["version"] = "1.1.5",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Probiere mit /inputmonitor preview Layouts, Effekte und Laufschrift aus. Die Beispiele erscheinen nicht in deinem Eingabeverlauf.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Wähle eine Tastaturansicht mit 75 %, 65 %, 60 % oder WASD. Mit /inputmonitor keys W A S D SPACE stellst du deine eigene Auswahl zusammen.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Stelle für jedes Gerät die Größe von 50 bis 200 % und die Hervorhebungsfarbe ein. Passe Beschriftung, Rahmen und abgerundete Ecken der Tasten an.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Gruppiere Anzeigen, lass sie am Raster einrasten oder gib genaue Koordinaten ein. Nach dem Aufheben der Gruppierung gelten wieder die Einzelpositionen.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Zeige Stickbewegungen und den Druck auf die Trigger an, wenn der Spielclient Achsenwerte liefert.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Wechsle zu einem temporären Verlauf mit bis zu 16 Zeilen und optionaler Uhrzeit. Wiederholungen lassen sich zu einem Eintrag wie W × 4 bündeln.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Wähle Schriftart, Kontur, Geschwindigkeit, Gerätefarben und Anzahl der Textbahnen. Beim Kamerazoom erkannte Mausradeingaben zeigen auch gedrückte Modifikatortasten.",
+                    ["type"] = "improved",
+                },
+                {
+                    ["text"] = "Beim Öffnen des Chats werden ausstehende Tastenkombinationen verworfen. Ein getrennter Controller löst keine Wiederholungen oder Kombinationen mehr aus.",
+                    ["type"] = "fixed",
+                },
+                {
+                    ["text"] = "Beim Layoutwechsel aktualisieren sich die Beschriftungen gehaltener Tasten. Kampfbeginn bricht die Platzierung ab. Ein Zurücksetzen blendet das Addon wieder ein.",
+                    ["type"] = "fixed",
+                },
+            },
+            ["date"] = "2026-12-14",
+            ["id"] = 6,
+            ["version"] = "1.2.0",
+        },
     }
 elseif language == "esES" then
     profile = {
@@ -216,6 +259,49 @@ elseif language == "esES" then
             ["id"] = 5,
             ["locale"] = "esES",
             ["version"] = "1.1.5",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Usa /inputmonitor preview para probar distribuciones, efectos y texto flotante. Los ejemplos no se guardan en el historial.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Elige un teclado del 75 %, 65 %, 60 % o solo las teclas WASD. Selecciona tus propias teclas con /inputmonitor keys W A S D SPACE.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Ajusta el tamaño de cada dispositivo del 50 al 200 % y elige su color de resaltado. Personaliza las etiquetas, los bordes y las esquinas redondeadas de las teclas.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Agrupa los paneles, alínealos con la cuadrícula o introduce coordenadas exactas. Al desagruparlos, cada panel recupera su posición individual.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Muestra el movimiento de las palancas y la presión de los gatillos si el juego proporciona los valores de los ejes.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Activa un historial temporal de hasta 16 líneas con marcas de tiempo opcionales. Agrupa las repeticiones en una sola entrada como W × 4.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Elige la fuente, el contorno, la velocidad, los colores de los dispositivos y el número de carriles del texto flotante. Los giros de rueda detectados mediante el zoom incluyen las teclas modificadoras pulsadas.",
+                    ["type"] = "improved",
+                },
+                {
+                    ["text"] = "Abrir el chat cancela las combinaciones de teclas pendientes. Desconectar el mando ya no repite entradas ni activa combinaciones.",
+                    ["type"] = "fixed",
+                },
+                {
+                    ["text"] = "Cambiar la distribución actualiza las etiquetas de las teclas pulsadas. Entrar en combate cancela la colocación y restablecer el complemento vuelve a mostrarlo.",
+                    ["type"] = "fixed",
+                },
+            },
+            ["date"] = "2026-12-14",
+            ["id"] = 6,
+            ["version"] = "1.2.0",
         },
     }
 elseif language == "frFR" then
@@ -325,6 +411,49 @@ elseif language == "frFR" then
             ["locale"] = "frFR",
             ["version"] = "1.1.5",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Utilisez /inputmonitor preview pour essayer les dispositions, les effets et le texte défilant. Les exemples restent en dehors de votre historique.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Choisissez un clavier à 75 %, 65 %, 60 % ou limité à WASD. Sélectionnez vos propres touches avec /inputmonitor keys W A S D SPACE.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Réglez la taille de chaque appareil de 50 à 200 % et sa couleur de surbrillance. Personnalisez les légendes, les bordures et les coins arrondis des touches.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Groupez les affichages, alignez-les sur une grille ou saisissez des coordonnées précises. Dissocier les affichages rétablit leurs positions individuelles.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Affichez les mouvements des sticks et la pression sur les gâchettes si le jeu fournit les valeurs des axes.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Passez à un historique temporaire de 16 lignes maximum avec horodatage facultatif. Regroupez les répétitions en une seule entrée comme W × 4.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Réglez la police, le contour, la vitesse, les couleurs des appareils et le nombre de couloirs du texte défilant. Les mouvements de molette détectés via le zoom incluent les modificateurs maintenus.",
+                    ["type"] = "improved",
+                },
+                {
+                    ["text"] = "Ouvrir la discussion annule les combinaisons de touches en attente. Débrancher la manette ne répète plus les entrées et ne déclenche plus de combinaison.",
+                    ["type"] = "fixed",
+                },
+                {
+                    ["text"] = "Changer de disposition actualise les légendes des touches maintenues. Le combat interrompt le placement et la réinitialisation réaffiche l’addon.",
+                    ["type"] = "fixed",
+                },
+            },
+            ["date"] = "2026-12-14",
+            ["id"] = 6,
+            ["version"] = "1.2.0",
+        },
     }
 else
     profile = {
@@ -432,6 +561,49 @@ else
             ["id"] = 5,
             ["locale"] = "enUS",
             ["version"] = "1.1.5",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Open /inputmonitor preview to try layouts, effects and captions with sample inputs that stay out of your history.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Choose a 75%, 65%, 60% or WASD keyboard view, or pick your own keys with /inputmonitor keys W A S D SPACE.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Scale each device from 50% to 200% and choose its highlight color. Customize keyboard labels, borders and rounded corners.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Group displays, snap them to a grid or enter exact coordinates. Ungrouping restores each display's own position.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Show stick movement and trigger pressure when the game client provides axis data.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Switch to a temporary history of up to 16 lines with optional timestamps. Merge repeated inputs into a single entry such as W × 4.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Choose the font, outline, speed, device colors and number of lanes for scrolling text. Wheel inputs detected through camera zoom now include held modifiers.",
+                    ["type"] = "improved",
+                },
+                {
+                    ["text"] = "Opening chat clears pending keyboard combinations. Disconnecting a controller no longer repeats inputs or completes a combination.",
+                    ["type"] = "fixed",
+                },
+                {
+                    ["text"] = "Changing layouts updates held key labels. Entering combat cancels placement, and resetting the addon makes it visible again.",
+                    ["type"] = "fixed",
+                },
+            },
+            ["date"] = "2026-12-14",
+            ["id"] = 6,
+            ["version"] = "1.2.0",
         },
     }
 end

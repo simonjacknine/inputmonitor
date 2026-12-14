@@ -1,4 +1,5 @@
 """Offline regression tests for Input Monitor's release publisher."""
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -7,6 +8,7 @@ import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+import zipfile
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
@@ -102,3 +104,22 @@ class PublisherTests(unittest.TestCase):
         for rows in (self.rows[:-1], self.rows + [self.rows[0]]):
             with self.assertRaises(pub.PublishError):
                 pub.resolve_versions(rows, pins, pub.FLAVORS)
+
+    def test_build_rejects_missing_controller_graphic(self):
+        source = self.folder / "src"
+        shutil.copytree(pub.ROOT / "InputMonitor", source / "InputMonitor",
+                        ignore=shutil.ignore_patterns("Xbox.tga"))
+        shutil.copyfile(pub.ROOT / "LICENSE", source / "LICENSE")
+        with self.assertRaisesRegex(ValueError, "Xbox.tga"):
+            pack.build(source, self.tag, self.folder / "dist")
+
+    def test_publisher_rejects_incomplete_art_even_with_matching_checksum(self):
+        target = self.folder / "incomplete" / self.filename
+        target.parent.mkdir()
+        with zipfile.ZipFile(self.folder / self.filename) as src, zipfile.ZipFile(target, "w") as out:
+            for name in src.namelist():
+                if name != "InputMonitor/Art/Mouse/button.tga":
+                    out.writestr(name, src.read(name))
+        checksums = {self.filename: hashlib.sha256(target.read_bytes()).hexdigest()}
+        with self.assertRaisesRegex(pub.PublishError, "button.tga"):
+            pub.verify_asset(target, self.version, checksums, self.interfaces)

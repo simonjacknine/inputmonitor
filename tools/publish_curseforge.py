@@ -13,6 +13,11 @@ from urllib import error, request
 import uuid
 import zipfile
 
+if __package__:
+    from .package_release import REQUIRED_ART
+else:
+    from package_release import REQUIRED_ART
+
 ROOT = Path(__file__).resolve().parents[1]
 FLAVORS = ('Classic', 'TBC', 'Mists', 'Forever', 'Retail')
 CF_API = 'https://wow.curseforge.com/api'
@@ -93,6 +98,9 @@ def verify_asset(path, version, checksums, interfaces, revision=''):
                 raise PublishError('ZIP does not support every pinned client interface.')
             if not {'InputMonitor/Core.lua', 'InputMonitor/LICENSE'} <= set(names):
                 raise PublishError('ZIP is missing addon code or license.')
+            missing = REQUIRED_ART.difference(names)
+            if missing:
+                raise PublishError(f"ZIP is missing artwork: {', '.join(sorted(missing))}")
             for line in toc.splitlines():
                 entry = line.strip().replace(chr(92), '/')
                 if entry and not entry.startswith('#') and f'InputMonitor/{entry}' not in names:

@@ -1,6 +1,11 @@
 """Check the optional Gazette integration with the same Lua version as WoW."""
+import hashlib
 import json
 from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
 import unittest
 
 from lupa.lua51 import LuaRuntime
@@ -11,6 +16,30 @@ LEDGER = json.loads((ADDON.parent / ".gazette/InputMonitor.json").read_text(enco
 
 
 class GazetteTests(unittest.TestCase):
+    def test_legacy_markdown_changes_stop_provider_update(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            script = root / "tools/update_gazette.py"
+            script.parent.mkdir()
+            shutil.copyfile(ADDON.parent / "tools/update_gazette.py", script)
+            shutil.copytree(ADDON.parent / ".gazette", root / ".gazette")
+            for path in ADDON.parent.glob("CHANGELOG*.md"):
+                shutil.copyfile(path, root / path.name)
+            (root / "InputMonitor").mkdir()
+            generated = root / "raw.lua"
+            body = b"local language = GetLocale()\n"
+            digest = hashlib.sha256(body).hexdigest()
+            generated.write_bytes(f"-- Addon Gazette generated provider v1 / SHA256 {digest}\n".encode() + body)
+            command = [sys.executable, script, "--generated", generated]
+            subprocess.run(command, check=True)
+            log = root / "CHANGELOG.de.md"
+            original = LEDGER["entries"][0]["notes"]["deDE"]["changes"][0]["text"]
+            log.write_text(log.read_text(encoding="utf-8").replace(original, "Andere Änderung"), encoding="utf-8")
+            result = subprocess.run(command, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("CHANGELOG.de.md", result.stderr)
+            self.assertIn("1.1.1", result.stderr)
+
     def load(self, setup="", locale="enUS"):
         lua = LuaRuntime()
         lua.globals().locale = locale

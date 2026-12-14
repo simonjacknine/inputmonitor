@@ -1,7 +1,9 @@
 """Refresh the checked-in Gazette provider and release ledger from Markdown."""
 import argparse
 import hashlib
+import json
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -10,6 +12,35 @@ ROOT = Path(__file__).resolve().parents[1]
 TOC = ROOT / "InputMonitor/InputMonitor.toc"
 PROVIDER = TOC.with_name("GazetteProvider.lua")
 STATE = ROOT / ".gazette/InputMonitor.json"
+CHANGELOGS = {"enUS": "CHANGELOG.md", "deDE": "CHANGELOG.de.md",
+              "frFR": "CHANGELOG.fr.md", "esES": "CHANGELOG.es.md"}
+HEADINGS = {"new": "Added", "improved": "Changed", "fixed": "Fixed", "important": "Important"}
+
+
+def check_legacy_changelogs():
+    # Gazette renders imported releases from snapshots. Verify the Markdown
+    # mirrors here because regenerating Lua cannot detect edits to those notes.
+    entries = json.loads(STATE.read_text(encoding="utf-8"))["entries"]
+    for locale, filename in CHANGELOGS.items():
+        markdown = (ROOT / filename).read_text(encoding="utf-8")
+        sections = re.split(r"(?m)(?=^## )", markdown)
+        for entry in entries:
+            if not entry.get("legacy"):
+                continue
+            version = entry["version"]
+            notes = entry["notes"][locale]
+            prefix = f"## [{version}]"
+            expected = [f"{prefix} - {notes['date']}"]
+            previous = None
+            for change in notes["changes"]:
+                if change["type"] != previous:
+                    previous = change["type"]
+                    expected.append(f"### {HEADINGS[previous]}")
+                expected.append(f"- {change['text']}")
+            actual = [line.strip() for section in sections if section.startswith(prefix)
+                      for line in section.splitlines() if line.strip()]
+            if actual != expected:
+                raise ValueError(f"{filename} differs from imported Gazette release {version}")
 
 
 def adapt_provider(raw):
@@ -38,10 +69,8 @@ def update(cli):
         subprocess.run([
             cli, "generate", "--toc", toc, "--previous", PROVIDER,
             "--id-strategy", "sequence", "--state", state,
-            "--changelog", "CHANGELOG.md", "--content-locale", "enUS",
-            "--translation", "deDE=CHANGELOG.de.md",
-            "--translation", "frFR=CHANGELOG.fr.md",
-            "--translation", "esES=CHANGELOG.es.md",
+            "--changelog", CHANGELOGS["enUS"], "--content-locale", "enUS",
+            *(f"--translation={locale}={path}" for locale, path in CHANGELOGS.items() if locale != "enUS"),
         ], cwd=ROOT, check=True)
         provider.write_bytes(adapt_provider(provider.read_bytes()))
         subprocess.run([cli, "validate", provider, "--toc", toc, "--locale", "esMX",
@@ -55,6 +84,7 @@ if __name__ == "__main__":
     parser.add_argument("--cli", default="gazette", help="Path to Addon Gazette's tools/gazette")
     parser.add_argument("--generated", type=Path, help="Use the raw provider from the GitHub Action")
     args = parser.parse_args()
+    check_legacy_changelogs()
     if args.generated:
         PROVIDER.write_bytes(adapt_provider(args.generated.read_bytes()))
     else:

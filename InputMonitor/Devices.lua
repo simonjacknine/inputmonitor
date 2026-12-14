@@ -18,12 +18,16 @@ local keyboardLayouts = {
         bottom = "Z X C V B N M , . /", ansi = true, extra = "\\",
     },
     de = {
+        physical = { ["`"]="^", ["-"]="ß", ["="]="´", ["["]="Ü", ["]"]="+", ["\\"]="#",
+            [";"]="Ö", ["'"]="Ä", ["/"]="-" },
         first = "^ 1 2 3 4 5 6 7 8 9 0 ß ´",
         top = "Q W E R T Z U I O P Ü +", home = "A S D F G H J K L Ö Ä",
         bottom = "Y X C V B N M , . -", extra = "#",
         aliases = { ["ü"] = "Ü", ["ö"] = "Ö", ["ä"] = "Ä", ["ẞ"] = "ß" },
     },
     fr = {
+        physical = { ["`"]="²", ["-"]=")", ["="]="=", ["["]="^", ["]"]="$", ["\\"]="*",
+            [";"]="M", ["'"]="Ù", [","]=";", ["."]=":", ["/"]="!" },
         first = "² 1:&|1 2:É|2 3:\"|3 4:'|4 5:(|5 6:-|6 7:È|7 8:_|8 9:Ç|9 0:À|0 ) =",
         top = "A Z E R T Y U I O P ^ $", home = "Q S D F G H J K L M Ù",
         bottom = "W X C V B N , ; : !", extra = "*",
@@ -32,6 +36,8 @@ local keyboardLayouts = {
             ["ç"] = "9", ["Ç"] = "9", ["à"] = "0", ["À"] = "0", ["ù"] = "Ù", ["°"] = ")", ["+"] = "=" },
     },
     es = {
+        physical = { ["`"]="º", ["-"]="'", ["="]="¡", ["["]="`", ["]"]="+", ["\\"]="Ç",
+            [";"]="Ñ", ["'"]="´", ["/"]="-" },
         first = "º 1 2 3 4 5 6 7 8 9 0 ' ¡",
         top = "Q W E R T Y U I O P ` +", home = "A S D F G H J K L Ñ ´",
         bottom = "Z X C V B N M , . -", extra = "Ç",
@@ -87,20 +93,32 @@ local function plate(parent, x, y, width, height)
     return frame
 end
 
+local BLACK, WHITE = {0, 0, 0}, {1, 1, 1}
+local function linear(channel)
+    if channel <= 0.04045 then return channel / 12.92 end
+    return ((channel + 0.055) / 1.055) ^ 2.4
+end
+
+local function contrastingLegend(r, g, b)
+    -- Choose the higher contrast ratio against the highlight in linear sRGB.
+    local luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+    return (luminance + 0.05) ^ 2 > 0.0525 and BLACK or WHITE
+end
+
+local function paintCell(cell)
+    local lit = cell.lit
+    local legend = lit and (cell.activeLegend or BLACK) or cell.legend or DEFAULT_LEGEND
+    cell.fill:SetVertexColor(unpack(lit and (cell.highlight or ACTIVE) or cell.idle or IDLE))
+    cell.label:SetTextColor(unpack(legend))
+    if cell.secondary then cell.secondary:SetTextColor(unpack(legend)) end
+    if cell.arrow then cell.arrow:SetVertexColor(unpack(legend)) end
+end
+
 local function setLit(cell, lit)
     if cell.lit == lit then return end
     cell.lit = lit
-    cell.fill:SetVertexColor(unpack(lit and ACTIVE or cell.idle or IDLE))
-    if lit then
-        cell.label:SetTextColor(0.05, 0.12, 0.20)
-    else
-        cell.label:SetTextColor(unpack(cell.legend or DEFAULT_LEGEND))
-    end
+    paintCell(cell)
     if cell.art then cell.art:SetAtlas(cell.atlas .. (lit and "-pressed" or "-normal"), false) end
-    if cell.arrow then
-        if lit then cell.arrow:SetVertexColor(0.06, 0.14, 0.22)
-        else cell.arrow:SetVertexColor(unpack(cell.legend or DEFAULT_LEGEND)) end
-    end
     if not lit and cell.effectTexture then cell.effectTexture:Hide() end
 end
 
@@ -118,6 +136,7 @@ local function addCell(section, id, label, x, y, width, height)
         cell.fill:SetColorTexture(1, 1, 1, 1)
         cell.label = cell.frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     end
+    cell.x, cell.y, cell.baseWidth, cell.baseHeight = x, y, width, height
     cell.text, cell.width, cell.height, cell.accent = label, width, height, nil
     anchor(cell.frame, section.frame, x, y, width, height)
     cell.label:SetPoint("CENTER")
@@ -268,6 +287,7 @@ local function keyboardSection(parent, layoutId, previous)
         section.cells[key] = nil
     end
     local layout = keyboardLayouts[layoutId]
+    section.physical = layout and layout.physical
     local labels = translatedKeys[layoutId] or {}
     section.aliases = {}
     if not layout then
@@ -279,7 +299,8 @@ local function keyboardSection(parent, layoutId, previous)
             "TAB:Tab:1.5 " .. layout.top .. (layout.ansi and " \\:~:1.5" or " ENTER:Ent:1.5"),
             "CAPSLOCK:Caps:1.75 " .. layout.home .. " " .. (layout.ansi and "ENTER:Enter:2.25" or layout.extra .. ":~:0.75"),
             "LSHIFT:Shift:" .. (layout.ansi and "2.25 " or "1.25 <:~ ") .. layout.bottom .. " RSHIFT:Shift:2.75",
-            "LCTRL:Ctrl:1.25 LMETA:Win:1.25 LALT:Alt:1.25 SPACE:Space:6.25 RALT:Alt:1.25 RMETA:Win:1.25 APP:Menu:1.25 RCTRL:Ctrl:1.25",
+            "LCTRL:Ctrl:1.25 LMETA:Win:1.25 LALT:Alt:1.25 SPACE:Space:6.25 RALT:"
+                .. (layout.ansi and "Alt" or "AltGr") .. ":1.25 RMETA:Win:1.25 APP:Menu:1.25 RCTRL:Ctrl:1.25",
         }
         for row, tokens in ipairs(rows) do
             local x, y = 8, 8 + (row - 1) * PITCH
@@ -456,10 +477,7 @@ local function applyKeyboardTheme(section, theme)
         elseif cell.trim then
             cell.trim:Hide()
         end
-        local lit = cell.lit
-        cell.lit = nil
-        setLit(cell, lit)
-        if cell.secondary then cell.secondary:SetTextColor(unpack(theme.legend)) end
+        paintCell(cell)
     end
 end
 
@@ -492,7 +510,7 @@ function Board:Select(device, id, graphic)
     section.frame.surface:SetAlpha(self.opacity or 1)
     section.frame:SetShown(self.visibility[device] ~= false)
     self.sections[device] = section
-    if device == "keyboard" then self:SetTenkeyless(self.tenkeyless) end
+    self:Style(device)
 end
 
 function Board:SetKeyboardTheme(id)
@@ -513,19 +531,12 @@ end
 
 function Board:GetSize(device)
     local section = self.sections[device]
-    return section.width, section.height
+    return section.width * (section.scale or 1), section.height * (section.scale or 1)
 end
 
 function Board:SetTenkeyless(enabled)
     self.tenkeyless = enabled
-    local section = self.sections.keyboard
-    section.width = enabled and 399 or dimensions.keyboard[1]
-    section.frame:SetSize(section.width, section.height)
-    for key, cell in pairs(section.cells) do
-        if key == "NUMLOCK" or key:match("^NUMPAD") then
-            cell.frame:SetShown(not enabled)
-        end
-    end
+    self:Style("keyboard")
 end
 
 function Board:SetTransparency(percent)
@@ -539,6 +550,10 @@ end
 local function cellFor(section, device, key)
     if device == "keyboard" then
         local id = key:upper():gsub("^KEY_", ""):gsub("^VK_", "")
+        -- Named punctuation refers to the physical key. Literal symbols
+        -- already describe the client's local layout.
+        local physical = section.physical and section.physical[keyAliases[id]]
+        if physical then return section.cells[physical] end
         local localId = section.aliases and (section.aliases[key] or section.aliases[id])
         key = localId or (section.cells[id] and id) or keyAliases[id] or id
         if section.aliases and not section.cells[key] then key = section.aliases[key] or key end
@@ -549,6 +564,167 @@ local function cellFor(section, device, key)
         key = addon.GamepadBinding(key)
     end
     return section.cells[key]
+end
+
+local navigation = {
+    DELETE={323,8}, HOME={323,29}, PAGEUP={323,50}, PAGEDOWN={323,71},
+    LEFT={281,-28}, UP={302,-49}, DOWN={302,-28}, RIGHT={323,-28},
+}
+
+local function positionCell(section, cell, x, y, width, height)
+    cell.frame:ClearAllPoints()
+    cell.width, cell.height = width, height
+    anchor(cell.frame, section.frame, x, y, width, height)
+    cell.label:SetWidth(width - 1)
+    cell.frame:Show()
+end
+
+local function customCells(section, keys)
+    local list, seen = {}, {}
+    for key in keys:gmatch("%S+") do
+        local cell = cellFor(section, "keyboard", key)
+        if cell and not seen[cell] then
+            list[#list+1], seen[cell] = cell, true
+        end
+    end
+    return list
+end
+
+function Board:HasCustomKeys(keys)
+    for key in keys:gmatch("%S+") do
+        if not cellFor(self.sections.keyboard, "keyboard", key) then return false end
+    end
+    return keys:match("%S") ~= nil
+end
+
+local function arrangeKeyboard(section, db, tkl)
+    local view = db.keyboardView
+    local full = view == "standard"
+    local small = view == "wasd" or view == "custom"
+    local shift = (view == "60" or view == "65") and PITCH or 0
+    local width = full and (tkl and 399 or dimensions.keyboard[1]) or view == "60" and 329 or 350
+    local height = dimensions.keyboard[2] - shift
+    for id, c in pairs(section.cells) do
+        local nav = navigation[id]
+        if small then
+            c.frame:Hide()
+        elseif full then
+            positionCell(section, c, c.x, c.y, c.baseWidth, c.baseHeight)
+            if tkl and (id == "NUMLOCK" or id:match("^NUMPAD")) then c.frame:Hide() end
+        elseif view ~= "60" and (id == "APP" or id == "RMETA") then
+            c.frame:Hide()
+        elseif c.x < 330 and c.y >= shift then
+            -- Make room for an inverted T beside the right modifiers.
+            local x, w = c.x, c.baseWidth
+            if view ~= "60" then
+                if id == "RSHIFT" then w = 300 - x end
+                if id == "RCTRL" or id == "HANJA" then x = 279 - w end
+            end
+            positionCell(section, c, x, c.y - shift, w, c.baseHeight)
+        elseif nav and view ~= "60" then
+            positionCell(section, c, nav[1], nav[2] < 0 and height+nav[2] or nav[2], KEY, KEY)
+        else
+            c.frame:Hide()
+        end
+    end
+    if small then
+        local wasd = view == "wasd"
+        local list = customCells(section, wasd and "W A S D" or db.customKeys)
+        if #list == 0 then list = customCells(section, "W A S D SPACE") end
+        local cols = wasd and 3 or math.min(10, #list)
+        width = 12 + cols * 38
+        height = 12 + (wasd and 2 or math.ceil(#list / cols)) * 30
+        for i, cell in ipairs(list) do
+            local index = wasd and (i == 1 and 1 or i+1) or i-1
+            positionCell(section, cell, 7+index%cols*38, 7+math.floor(index/cols)*30, 36, 28)
+        end
+    end
+    section.width, section.height = width, height
+    section.frame:SetSize(width, height)
+end
+
+local function keySurface(texture, rounded)
+    if rounded then texture:SetTexture("Interface/AddOns/InputMonitor/Art/Rounded.tga")
+    else texture:SetColorTexture(1,1,1,1) end
+end
+
+function Board:Style(device)
+    local section, db = self.sections[device], self.db
+    if not db then return end
+    section.scale = db[device.."Scale"] / 100
+    section.frame:SetScale(section.scale)
+    local highlight = {CreateColorFromHexString(db[device.."Highlight"]):GetRGB()}
+    local activeLegend = contrastingLegend(unpack(highlight))
+    if device == "keyboard" then arrangeKeyboard(section, db, self.tenkeyless) end
+    for _, c in pairs(section.cells) do
+        c.highlight, c.activeLegend = highlight, activeLegend
+        if device == "keyboard" then
+            local border = db.keyBorder
+            if border > 0 and not c.border then
+                c.border = c.frame:CreateTexture(nil, "BACKGROUND")
+                c.border:SetAllPoints()
+                c.border:SetVertexColor(.56,.66,.78,.85)
+            end
+            if c.border then
+                keySurface(c.border, db.roundedKeys)
+                c.border:SetShown(border > 0)
+            end
+            keySurface(c.fill, db.roundedKeys)
+            c.fill:ClearAllPoints()
+            c.fill:SetPoint("TOPLEFT", c.frame, "TOPLEFT", border, -border)
+            c.fill:SetPoint("BOTTOMRIGHT", c.frame, "BOTTOMRIGHT", -border, border)
+            addon.ApplyFont(c.label, db.keyFontSize)
+        end
+        paintCell(c)
+    end
+end
+
+function Board:Configure(db)
+    self.db = db
+    for device in pairs(self.sections) do self:Style(device) end
+    if not db.analogMotion then self:ResetAxes() end
+end
+
+local function axisIndicator(cell, key)
+    if not cell[key] then
+        local t = cell.frame:CreateTexture(nil, "OVERLAY", nil, 3)
+        t:SetColorTexture(1, .84, .32, 1)
+        cell[key] = t
+    end
+    return cell[key]
+end
+
+function Board:Stick(side, x, y)
+    local cell = self.sections.controller.cells["PAD"..side.."STICK"]
+    if not cell then return end
+    if not x or not y then
+        if cell.dot then cell.dot:Hide() end
+        return
+    end
+    local dot = axisIndicator(cell, "dot")
+    dot:ClearAllPoints()
+    dot:SetSize(5,5)
+    dot:SetPoint("CENTER", cell.frame, "CENTER", math.max(-1, math.min(1,x))*8, math.max(-1, math.min(1,y))*6)
+    dot:Show()
+end
+
+function Board:Trigger(side, value)
+    local cell = self.sections.controller.cells["PAD"..side.."TRIGGER"]
+    if not value or value <= 0 then
+        if cell.meter then cell.meter:Hide() end
+        return
+    end
+    local bar = axisIndicator(cell, "meter")
+    bar:SetPoint("BOTTOMLEFT", cell.frame, "BOTTOMLEFT")
+    bar:SetSize(math.min(1,value) * cell.width, 3)
+    bar:Show()
+end
+
+function Board:ResetAxes()
+    for _, side in ipairs({"L","R"}) do
+        self:Stick(side)
+        self:Trigger(side)
+    end
 end
 
 function Board:GetLabel(device, key)
@@ -576,6 +752,7 @@ function Board:Release(device, key)
 end
 
 function Board:Clear(device)
+    if device == "controller" then self:ResetAxes() end
     local section = self.sections[device]
     for cell in pairs(section.active) do
         setLit(cell, false)

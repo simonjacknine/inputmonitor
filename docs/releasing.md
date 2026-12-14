@@ -2,7 +2,7 @@
 
 ## Update Addon Gazette notes
 
-The [Addon Gazette generator](https://github.com/simonjacknine/addongazette/blob/f592def4ff6ef4ae81dc661616c2d2fd21907d62/docs/GENERATION.md) reads Markdown so the ZIP can be verified while the GitHub release is still a draft.
+The [Addon Gazette generator](https://github.com/simonjacknine/addongazette/blob/f592def4ff6ef4ae81dc661616c2d2fd21907d62/tools/generate.py) reads Markdown so the ZIP can be verified while the GitHub release is still a draft.
 
 1. Update `## Version` in [InputMonitor.toc](../InputMonitor/InputMonitor.toc). Add a new section at the top of the [English](../CHANGELOG.md), [German](../CHANGELOG.de.md), [French](../CHANGELOG.fr.md) and [Spanish](../CHANGELOG.es.md) changelogs.
 2. Use the same `## [X.Y.Z] - YYYY-MM-DD` heading in all four files. Group translated bullets under `### Added`, `### Changed`, `### Fixed` or `### Important`. Keep the section names in English.
@@ -16,7 +16,11 @@ python3 -m unittest discover -s tests
 
 Review and commit the TOC, four changelogs, generated [GazetteProvider.lua](../InputMonitor/GazetteProvider.lua) and [ID ledger](../.gazette/InputMonitor.json) together. The ledger preserves IDs 1–5 and the original translations imported from v1.1.5. These snapshots take precedence over Markdown for those releases. Keep published entries unchanged and never reinitialize the ledger. The helper maps `esMX` to `esES` after generation. Other unsupported locales use English.
 
+The helper rejects changes to the dates, headings and bullets of imported releases in any language. Add corrections to a new release so the published history stays intact.
+
 Pull requests, pushes to `main` and manual runs regenerate the provider, check for uncommitted differences, run the tests and verify the provider and TOC in the final ZIP. Only a tag push can attach files to a release draft.
+
+When adding or renaming graphics, update `REQUIRED_ART` in [package_release.py](../tools/package_release.py). The package builder and CurseForge publisher both check this list.
 
 ## GitHub release
 
