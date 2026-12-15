@@ -1,72 +1,66 @@
-# InputMonitor – Roadmap
+# Input Monitor – Roadmap
 
-Ausgangspunkt ist [Version 1.1.3](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.1.3). Die Reihenfolge orientiert sich an der Zuverlässigkeit der Eingaben, der Lesbarkeit im Spiel und dem Nutzen für Aufnahmen. Die Versionsziele sind Vorschläge. Ein Häkchen bedeutet, dass die Änderung lokal umgesetzt und geprüft wurde. Spieltests und Veröffentlichungen sind eigene Schritte.
+**Stand 15.12.2026** · Basis [1.2.0](CHANGELOG.de.md) · Aktives Ziel **1.2.1**
 
-## 1.1.4 – Eingaben, Layout und Leistung
+Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
-Das [Prüfprotokoll](docs/test-1.1.4.md) enthält den Vergleich mit 1.1.3 und die offenen Spieltests.
+| Version | Schwerpunkt |
+| --- | --- |
+| **1.2.1** | Ingame-Icon, Mausoptionen und kleinere Verbesserungen |
+| **1.3.0** | Eingabefilter, eigene Beschriftungen und erweiterte Vorschau |
+| **1.4.0** | Profile, automatische Sichtbarkeit und Debugging |
+| **1.5.0** | Heatmap, Statistiken und Trainingsmodus |
+| **1.6.0** | Profilaustausch und weitere Individualisierung |
 
-### Eingaben zuverlässig wiedergeben
+## 1.2.1 – Ingame-Icon, Mausoptionen und kleinere Verbesserungen
 
-- [x] Beim Wechsel von A auf B zuerst losgelassene Controller-Tasten verarbeiten. Eine echte Überschneidung muss weiterhin genau eine Kombination erzeugen.
-- [x] Laufende Kombinationen beim Abschalten eines unbeteiligten Geräts erhalten. Beim Gerätewechsel und bei Chatfokus nur betroffene Eingaben verwerfen.
-- [x] Restzeit der Controller-Abfragen übernehmen und bei langen Frames höchstens einmal pro Frame abfragen. Kurze Tastendrücke bei simulierten 30, 60 und 144 FPS prüfen.
-- [x] Tasten im Einzeltext und in Kombinationen konsistent beschriften. Controller-Symbole aus dem gewählten Layout und lokalisierte Namen für Modifikatoren verwenden.
-- [ ] Im Spiel prüfen, welche Clients digitale Gamepad-Ereignisse zuverlässig liefern und wie sich sehr kurze Eingaben zwischen zwei Abfragen erfassen lassen.
+- [ ] Das native WoW-Icon `INV_Gizmo_01` über die TOC in der Add-on-Übersicht anzeigen.
+- [ ] Im Abschnitt **Maus** der Geräteansicht 3, 5, 8, 12 oder 17 Tasten anbieten. Mausrad hoch und runter bleiben separat sichtbar.
+- [ ] Zusatzreihen unter dem Mausgehäuse ausblenden können. Das Tastenschema, alle zehn Skins und die Live-Vorschau berücksichtigen.
+- [ ] Vorhandene Einstellungen beibehalten. Ausgeblendete Tasten weiterhin für Laufschrift, Kombinationen und Verlauf erfassen.
+- [ ] Die Erkennung des Mausrads über Kamerazoom in den Optionen erklären.
+- [ ] Versionshinweise in allen vier Sprachen erstellen, Addon Gazette aktualisieren, Tests und ZIP-Prüfung ausführen.
+- [ ] Im Spiel Icon, Mausrad, seitliche Tasten, Gruppenpositionen, Vorschau, Zurücksetzen und die Social-Optionen prüfen. Ergebnisse je [Client](tools/client-versions.json) festhalten.
+- [ ] [Veröffentlichung](docs/releasing.md) auf GitHub und CurseForge prüfen.
 
-### Anzeigen voneinander trennen
+## 1.3.0 – Eingabefilter, eigene Beschriftungen und erweiterte Vorschau
 
-- [x] L1 und Steuerkreuz auf PlayStation sowie LB und linken Stick auf Xbox mit mindestens zwei UI-Einheiten Abstand darstellen.
-- [x] Geräte und Laufschrift bei gleicher Mauszeiger-Verankerung automatisch gruppieren. Größenwechsel, ausgeblendete Geräte, die vier Ecken und den Platz für die Textbewegung berücksichtigen.
-- [x] Mit `/inputmonitor reset` dieselben Positionen wie bei einer Neuinstallation herstellen. Auf der Positionsseite auch die gespeicherten Koordinaten zurücksetzen und die übrigen Seiten beibehalten.
-- [x] Bei schnellen Eingaben die fünf Textbahnen so belegen, dass die sechste Eingabe nicht die erste verdeckt. Gleichzeitige Eingaben, lange Kombinationen und alle vier Laufrichtungen prüfen.
+- [ ] Pro Gerät die Eingaben für Laufschrift und Verlauf auswählen. Bewegungstasten, Kameraklicks und Stickrichtungen optional nur am Gerät anzeigen.
+- [ ] Alle Eingaben, nur Kombinationen oder Modifikatoren mit der aktuellen Taste anzeigen. Den bisherigen Modus als Standard erhalten.
+- [ ] Eigene Namen vergeben und wahlweise Taste, Name oder beides anzeigen. Verschiedene Eingaben mit gleichem Namen getrennt zählen.
+- [ ] In der Vorschau Laufen mit Tastenkürzel, Maus mit Modifikator und schnelle Folgen simulieren. Beispiele vom echten Verlauf trennen.
 
-### Arbeit pro Frame reduzieren
+**Prüfbeispiel** · W bleibt gedrückt und leuchtet weiter. Beim ersten Loslassen von Strg oder Q erscheint mit aktivem Bewegungsfilter genau einmal „STRG + Q · Unterbrechen“. Beim späteren Loslassen von W entsteht kein zusätzlicher Text.
 
-- [x] Bei abgeschalteter Geräteansicht und Laufschrift die Erfassung pausieren. Die Platzierung und das erneute Einschalten müssen funktionieren.
-- [x] Statische Effekte nur bei Aktivierung und Effektwechsel zeichnen. Animierte Effekte und das Erlöschen nach dem Loslassen weiter aktualisieren.
-- [x] Leere Listen gehaltener Tasten überspringen, die aktuelle Uhrzeit wiederverwenden und Menüwechsel ohne permanente Sichtbarkeitsabfragen erkennen.
-- [x] Controller- und Menüabfragen sowie die Anzahl der Textpositionierungen in der Simulation mit 1.1.3 vergleichen.
-- [ ] Im Spiel CPU-Zeit, kurze Eingaben und Lesbarkeit bei 30, 60 und 144 FPS vergleichen. Aufrufe im Mock und Leistung im Spiel getrennt auswerten.
+## 1.4.0 – Profile, automatische Sichtbarkeit und Debugging
 
-### Freigabe
+- [ ] Aktuelle Einstellungen in das Standardprofil übernehmen. Profile erstellen, kopieren, wechseln und je Charakter oder Spezialisierung auswählen.
+- [ ] Vorlagen für Streaming, Gaming und Debugging sowie kompakte Ansichten für PvP und Raids anbieten.
+- [ ] Geräte bei Verbindung, Aktivität oder Gerätewechsel automatisch anzeigen. Verzögert ausblenden und beim Aufwachen die erste Eingabe mitnehmen.
+- [ ] Optional nach Kampf, Instanz, Schlachtfeld, Chat, AFK und Inaktivität ein- oder ausblenden.
+- [ ] Eine lokale Zeitleiste der letzten zehn Sekunden mit Drücken, Loslassen, Haltedauer, Überschneidungen und Filtergründen anbieten. Einfrieren und Löschen ermöglichen.
+- [ ] Erkannte Geräte und Achsen anzeigen. Sehr kurze digitale Controller-Eingaben je Client untersuchen und doppelte Meldungen verhindern.
 
-- [x] Regressionstests ausführen und das lokale ZIP mit `tools/package_release.py` und SHA-256 prüfen.
-- [ ] Im WoW-Client mit gespeichertem Profil und frischer Installation testen. Kampf, Chat, Menüs, Controller-Wechsel, Bildschirmränder und unterschiedliche UI-Skalierungen einbeziehen.
-- [x] [GitHub-Release 1.1.4](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.1.4) mit ZIP und SHA-256-Prüfsumme veröffentlichen und die [CurseForge-Datei 10240241](https://edge.forgecdn.net/files/10240/241/InputMonitor-1.1.4.zip) mit dem GitHub-Paket vergleichen.
+## 1.5.0 – Heatmap, Statistiken und Trainingsmodus
 
-## 1.2.0 – Darstellung und Vorschau
+- [ ] Tastenhäufigkeit direkt auf der Tastatur darstellen.
+- [ ] Anschläge und Mausklicks pro Minute, häufige Kombinationen, mittlere Haltedauer und Sitzungsdauer je Gerät auswerten.
+- [ ] Sitzungen über freiwillig gespeicherte lokale Summen vergleichen. Daten einzeln und vollständig löschen können.
+- [ ] Im Trainingsmodus vorgegebene Tastenkombinationen üben und Abweichungen sofort anzeigen.
 
-- [x] Geräte einzeln skalieren und Schriftgröße, Rahmenbreite, abgerundete Tasten und Hervorhebungsfarben anbieten.
-- [ ] Tastengröße und Tastenabstände unabhängig von der Geräteskalierung einstellbar machen.
-- [x] Neben Vollformat und TKL auch 75 %, 65 %, 60 %, WASD und eine freie Tastenauswahl anbieten.
-- [ ] Eigene Geräteansicht mit zuletzt verwendeten Tasten ergänzen.
-- [ ] Mausvarianten für 3, 5, 8, 12 und 17 Tasten anbieten. Zusätzliche Tastenreihen unter dem Gehäuse ausblendbar machen.
-- [x] Analogsticks beweglich darstellen und Trigger stufenlos anzeigen, sofern der Client Achsenwerte liefert.
-- [ ] Farben für Beschriftungen und Rahmen sowie die Deckkraft von Gehäuse, Tasten und Schrift getrennt einstellen.
-- [x] Abstände innerhalb von Gruppen, Raster, Einrasten und numerische Koordinaten ergänzen. Gespeicherte Einzelpositionen beim Wechsel bewahren.
-- [x] Eine Live-Vorschau mit simulierten Eingaben für Layouts, Effekte und Text anbieten.
+**Datenschutz** · Diagnose und Statistik bleiben optional. Bei Textfokus die Erfassung pausieren und temporäre Diagnosedaten löschen. Keine Chattexte, simulierten Eingaben oder vollständigen Eingabefolgen speichern.
 
-## 1.3.0 – Profile und automatische Sichtbarkeit
+## 1.6.0 – Profilaustausch und weitere Individualisierung
 
-- [ ] Profile erstellen, duplizieren, importieren und exportieren. Wechsel je Charakter und Spezialisierung ermöglichen.
-- [ ] Vorlagen für Streaming, PvP, Raids und eine minimalistische Ansicht bereitstellen.
-- [ ] Controller bei fehlender Verbindung optional ausblenden und bei Wiederverbindung automatisch anzeigen. Eine manuelle Vorschau ermöglichen.
-- [ ] Sichtbarkeit nach aktivem Eingabegerät, Kampf, Instanz, Schlachtfeld, Chat, AFK und Inaktivität steuern. Ausblendzeit konfigurierbar machen.
+- [ ] Profile als versionierten Text teilen, vor dem Import prüfen und in der Vorschau anzeigen. Keine Eingabedaten exportieren.
+- [ ] Schatten, Hüpfen, Auflösen und Zerplatzen für die Laufschrift ergänzen. Eine ruhige Anzeige ohne Wackeln anbieten und Platz für die Bewegung reservieren.
+- [ ] Tastengröße und Abstand unabhängig skalieren. Beschriftung, Rahmen und Deckkraft von Gehäuse, Tasten und Schrift separat einstellen.
+- [ ] In der Vorschau Tasten anklicken und anordnen.
+- [ ] Die letzten drei bis sechs unterschiedlichen Eingaben als kompakte horizontale Tastenleiste zeigen.
 
-## 1.4.0 – Laufschrift und Eingabeverlauf
+## Fortlaufende Prüfungen
 
-- [x] Als Alternative zur Laufschrift einen festen Verlauf mit einstellbarer Zeilenzahl, Zeitangaben und Gerätefarben anbieten.
-- [x] Wiederholungen wie `W × 4` auf Wunsch zusammenfassen. Kombinationen als eine Eingabe behandeln.
-- [x] Schriftarten, Größe, Konturen, Geschwindigkeit, Anzahl der Textbahnen und Kombinationen mit dem Mausrad ergänzen.
-- [ ] Schatten, dynamische Abstände und weitere Animationen für die Laufschrift ergänzen.
+- [ ] Im Spiel bei 30, 60 und 144 FPS kurze Eingaben, Lesbarkeit und CPU-Zeit prüfen. Simulation und Spielmessungen getrennt dokumentieren.
+- [ ] Eingabeerkennung, Text und Einstellungen schrittweise aus `Core.lua` auslagern. Ladefolge, bestehende Einstellungen und die unterstützten Clients bei jedem Schritt prüfen.
 
-## 1.5.0 – Lokale Sitzungsstatistik
-
-- [ ] Optional Anschläge und Mausklicks pro Minute, häufige Kombinationen und Sitzungsdauer anzeigen.
-- [ ] Eine Heatmap der Tastenbelegung anbieten. Statistik lokal halten, Chat- und Texteingaben ausschließen und das Löschen der Daten ermöglichen.
-
-## Versionsübergreifende Codequalität
-
-- [x] Die Test-Suite bei Pushes und Pull Requests gegen `main` ausführen. Die Paketprüfung beim Release-Tag beibehalten.
-- [ ] Eingabeerkennung, Laufschrift und Einstellungen schrittweise aus `Core.lua` auslagern. Pro Schritt die Ladefolge im TOC, bestehende Einstellungen und die unterstützten Clients prüfen.
+Der [frühere Plan bis 1.2.0](https://github.com/simonjacknine/inputmonitor/blob/6464df5/Roadmap.md) und das [Prüfprotokoll zu 1.1.4](docs/test-1.1.4.md) dokumentieren die bisherigen Arbeiten.
