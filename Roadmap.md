@@ -1,6 +1,6 @@
 # Input Monitor – Roadmap
 
-**Stand 15.12.2026** · Basis [1.2.0](CHANGELOG.de.md) · Aktives Ziel **1.2.1**
+**Stand 15.12.2026** · Veröffentlicht [1.2.1](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.2.1) · Nächstes Ziel **1.3.0**
 
 Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
@@ -21,7 +21,7 @@ Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Co
 - [x] Die Erkennung des Mausrads über Kamerazoom in den Optionen erklären.
 - [x] Versionshinweise in allen vier Sprachen erstellen, Addon Gazette aktualisieren, Tests und ZIP-Prüfung ausführen.
 - [ ] Im Spiel Icon, Mausrad, seitliche Tasten, Gruppenpositionen, Vorschau, Zurücksetzen und die Social-Optionen prüfen. Ergebnisse je [Client](tools/client-versions.json) festhalten.
-- [ ] [Veröffentlichung](docs/releasing.md) auf GitHub und CurseForge prüfen.
+- [x] [GitHub-Release 1.2.1](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.2.1) veröffentlicht und [CurseForge-Upload für alle fünf Clients](https://github.com/simonjacknine/inputmonitor/actions/runs/49536217405) bestätigt. [Datei 10324870](https://edge.forgecdn.net/files/10324/870/InputMonitor-1.2.1.zip) stimmt per SHA-256 mit dem GitHub-Paket überein.
 
 **Abgleich vom 15.12.2026** · 96 automatische Tests bestanden. Alle 110 Kombinationen aus Mausansicht, Tastenzahl und Zusatzreihen wurden in der Simulation geprüft. ZIP, Prüfsumme und Gazette-Eintrag 7 sind validiert. Nächster Schritt ist der Spieltest mit einem vorhandenen Profil und einer frischen Konfiguration.
 
