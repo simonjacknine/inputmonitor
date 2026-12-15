@@ -1,5 +1,16 @@
 # InputMonitor – Änderungen
 
+## [1.2.1] - 2026-12-15
+
+### Added
+
+- Wähle 3, 5, 8, 12 oder 17 Maustasten und blende Zusatzreihen unter der Maus aus. Die Live-Vorschau folgt deiner Auswahl. Ausgeblendete Tasten erscheinen weiterhin in Laufschrift und Verlauf.
+- InputMonitor hat jetzt ein eigenes WoW-Symbol in der Add-on-Liste.
+
+### Changed
+
+- Der Tooltip zur Mauseingabe erklärt, wann InputMonitor das Mausrad über den Kamerazoom erkennt.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

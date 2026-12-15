@@ -1,6 +1,6 @@
 {
   "addon": "InputMonitor",
-  "checksum": "59966245249041983bce83e3dc66215c6929990a4c865cce6ea64830de91b654",
+  "checksum": "4ca5b0eeeab9e5cfe7e26194f60ff4c39829bd9c66a9d2ad67d328d08aaf4fb8",
   "entries": [
     {
       "id": 1,
@@ -590,6 +590,86 @@
         "frFR": "115f31580ed9aed7801a494c39e8481b903189f29192e9221cfef55c861ffb44"
       },
       "version": "1.2.0"
+    },
+    {
+      "id": 7,
+      "notes": {
+        "deDE": {
+          "changes": [
+            {
+              "text": "Wähle 3, 5, 8, 12 oder 17 Maustasten und blende Zusatzreihen unter der Maus aus. Die Live-Vorschau folgt deiner Auswahl. Ausgeblendete Tasten erscheinen weiterhin in Laufschrift und Verlauf.",
+              "type": "new"
+            },
+            {
+              "text": "InputMonitor hat jetzt ein eigenes WoW-Symbol in der Add-on-Liste.",
+              "type": "new"
+            },
+            {
+              "text": "Der Tooltip zur Mauseingabe erklärt, wann InputMonitor das Mausrad über den Kamerazoom erkennt.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-15"
+        },
+        "enUS": {
+          "changes": [
+            {
+              "text": "Choose 3, 5, 8, 12 or 17 mouse buttons and hide extra rows below the mouse. The live preview follows your selection. Hidden buttons still appear in captions and history.",
+              "type": "new"
+            },
+            {
+              "text": "InputMonitor now has a built-in WoW icon in the AddOns list.",
+              "type": "new"
+            },
+            {
+              "text": "The mouse input tooltip explains when camera zoom lets InputMonitor detect wheel movement.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-15"
+        },
+        "esES": {
+          "changes": [
+            {
+              "text": "Elige 3, 5, 8, 12 o 17 botones y oculta las filas adicionales bajo el ratón. La vista previa se adapta a tu selección. Los botones ocultos siguen apareciendo en el texto y el historial.",
+              "type": "new"
+            },
+            {
+              "text": "InputMonitor ahora tiene un icono de WoW en la lista de accesorios.",
+              "type": "new"
+            },
+            {
+              "text": "La descripción de la entrada del ratón explica cuándo InputMonitor detecta la rueda mediante el zoom de la cámara.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-15"
+        },
+        "frFR": {
+          "changes": [
+            {
+              "text": "Choisissez 3, 5, 8, 12 ou 17 boutons et masquez les rangées sous la souris. L’aperçu suit votre choix. Les boutons masqués restent visibles dans le texte et l’historique.",
+              "type": "new"
+            },
+            {
+              "text": "InputMonitor dispose désormais d’une icône de WoW dans la liste des extensions.",
+              "type": "new"
+            },
+            {
+              "text": "L’infobulle de la souris explique quand InputMonitor détecte la molette grâce au zoom de la caméra.",
+              "type": "improved"
+            }
+          ],
+          "date": "2026-12-15"
+        }
+      },
+      "sha256": {
+        "deDE": "199397ed5e90db0d1db85708e15a9504557a0dde220326ebdc8dd320c8a5d222",
+        "enUS": "7930eb2b5b394660ac31f2b8ac51f46da4047ca54795435b1b3f14dc3423424f",
+        "esES": "b09b2b12b130fac29c3b1e4256207a6d6a5bf915b32fe306dc8e4d5d90e60a19",
+        "frFR": "cb22851d438ef86b9684e4b472517a8a1deb514855c8a7f8c4b010fe881ffcc2"
+      },
+      "version": "1.2.1"
     }
   ],
   "fallback": "enUS",

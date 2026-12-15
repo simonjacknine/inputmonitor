@@ -42,7 +42,12 @@ local strings = {
     showKeyboard = { "Keyboard", "Tastatur", "Clavier", "Teclado" },
     showKeyboardTip = { "Use keyboard input in both displays.", "Verwendet Tastatureingaben in beiden Anzeigen.", "Utilise les entrées du clavier dans les deux affichages.", "Usa las entradas del teclado en ambas vistas." },
     showMouse = { "Mouse", "Maus", "Souris", "Ratón" },
-    showMouseTip = { "Use mouse input in both displays.", "Verwendet Mauseingaben in beiden Anzeigen.", "Utilise les entrées de la souris dans les deux affichages.", "Usa las entradas del ratón en ambas vistas." },
+    showMouseTip = {
+        "Use mouse input in both displays. In the game world, wheel movement is detected through camera zoom. Other wheel bindings may not appear.",
+        "Verwendet Mauseingaben in beiden Anzeigen. In der Spielwelt erkennt Input Monitor das Mausrad über den Kamerazoom. Andere Radbelegungen werden eventuell nicht angezeigt.",
+        "Utilise la souris dans les deux affichages. En jeu, la molette est détectée via le zoom de la caméra. Les autres actions associées à la molette peuvent ne pas apparaître.",
+        "Usa el ratón en ambas vistas. En el mundo del juego, la rueda se detecta mediante el zoom de la cámara. Puede que no se muestren otras acciones asignadas a la rueda.",
+    },
     showController = { "Gamepad", "Controller", "Manette", "Mando" },
     showControllerTip = { "Use gamepad input in both displays.", "Verwendet Controller-Eingaben in beiden Anzeigen.", "Utilise les entrées de la manette dans les deux affichages.", "Usa las entradas del mando en ambas vistas." },
     combinations = { "Show combinations", "Tastenkombinationen anzeigen", "Afficher les combinaisons", "Mostrar combinaciones" },

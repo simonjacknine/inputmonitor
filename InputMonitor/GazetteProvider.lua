@@ -152,6 +152,25 @@ if language == "deDE" then
             ["id"] = 6,
             ["version"] = "1.2.0",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Wähle 3, 5, 8, 12 oder 17 Maustasten und blende Zusatzreihen unter der Maus aus. Die Live-Vorschau folgt deiner Auswahl. Ausgeblendete Tasten erscheinen weiterhin in Laufschrift und Verlauf.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "InputMonitor hat jetzt ein eigenes WoW-Symbol in der Add-on-Liste.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Der Tooltip zur Mauseingabe erklärt, wann InputMonitor das Mausrad über den Kamerazoom erkennt.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-15",
+            ["id"] = 7,
+            ["version"] = "1.2.1",
+        },
     }
 elseif language == "esES" then
     profile = {
@@ -302,6 +321,25 @@ elseif language == "esES" then
             ["date"] = "2026-12-14",
             ["id"] = 6,
             ["version"] = "1.2.0",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Elige 3, 5, 8, 12 o 17 botones y oculta las filas adicionales bajo el ratón. La vista previa se adapta a tu selección. Los botones ocultos siguen apareciendo en el texto y el historial.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "InputMonitor ahora tiene un icono de WoW en la lista de accesorios.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "La descripción de la entrada del ratón explica cuándo InputMonitor detecta la rueda mediante el zoom de la cámara.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-15",
+            ["id"] = 7,
+            ["version"] = "1.2.1",
         },
     }
 elseif language == "frFR" then
@@ -454,6 +492,25 @@ elseif language == "frFR" then
             ["id"] = 6,
             ["version"] = "1.2.0",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Choisissez 3, 5, 8, 12 ou 17 boutons et masquez les rangées sous la souris. L’aperçu suit votre choix. Les boutons masqués restent visibles dans le texte et l’historique.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "InputMonitor dispose désormais d’une icône de WoW dans la liste des extensions.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "L’infobulle de la souris explique quand InputMonitor détecte la molette grâce au zoom de la caméra.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-15",
+            ["id"] = 7,
+            ["version"] = "1.2.1",
+        },
     }
 else
     profile = {
@@ -604,6 +661,25 @@ else
             ["date"] = "2026-12-14",
             ["id"] = 6,
             ["version"] = "1.2.0",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Choose 3, 5, 8, 12 or 17 mouse buttons and hide extra rows below the mouse. The live preview follows your selection. Hidden buttons still appear in captions and history.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "InputMonitor now has a built-in WoW icon in the AddOns list.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "The mouse input tooltip explains when camera zoom lets InputMonitor detect wheel movement.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-15",
+            ["id"] = 7,
+            ["version"] = "1.2.1",
         },
     }
 end

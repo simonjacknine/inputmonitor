@@ -14,14 +14,16 @@ Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Co
 
 ## 1.2.1 – Ingame-Icon, Mausoptionen und kleinere Verbesserungen
 
-- [ ] Das native WoW-Icon `INV_Gizmo_01` über die TOC in der Add-on-Übersicht anzeigen.
-- [ ] Im Abschnitt **Maus** der Geräteansicht 3, 5, 8, 12 oder 17 Tasten anbieten. Mausrad hoch und runter bleiben separat sichtbar.
-- [ ] Zusatzreihen unter dem Mausgehäuse ausblenden können. Das Tastenschema, alle zehn Skins und die Live-Vorschau berücksichtigen.
-- [ ] Vorhandene Einstellungen beibehalten. Ausgeblendete Tasten weiterhin für Laufschrift, Kombinationen und Verlauf erfassen.
-- [ ] Die Erkennung des Mausrads über Kamerazoom in den Optionen erklären.
-- [ ] Versionshinweise in allen vier Sprachen erstellen, Addon Gazette aktualisieren, Tests und ZIP-Prüfung ausführen.
+- [x] Das native WoW-Icon `INV_Gizmo_01` über die TOC in der Add-on-Übersicht anzeigen.
+- [x] Im Abschnitt **Maus** der Geräteansicht 3, 5, 8, 12 oder 17 Tasten anbieten. Mausrad hoch und runter bleiben separat sichtbar.
+- [x] Zusatzreihen unter dem Mausgehäuse ausblenden können. Das Tastenschema, alle zehn Skins und die Live-Vorschau berücksichtigen.
+- [x] Vorhandene Einstellungen beibehalten. Ausgeblendete Tasten weiterhin für Laufschrift, Kombinationen und Verlauf erfassen.
+- [x] Die Erkennung des Mausrads über Kamerazoom in den Optionen erklären.
+- [x] Versionshinweise in allen vier Sprachen erstellen, Addon Gazette aktualisieren, Tests und ZIP-Prüfung ausführen.
 - [ ] Im Spiel Icon, Mausrad, seitliche Tasten, Gruppenpositionen, Vorschau, Zurücksetzen und die Social-Optionen prüfen. Ergebnisse je [Client](tools/client-versions.json) festhalten.
 - [ ] [Veröffentlichung](docs/releasing.md) auf GitHub und CurseForge prüfen.
+
+**Abgleich vom 15.12.2026** · 96 automatische Tests bestanden. Alle 110 Kombinationen aus Mausansicht, Tastenzahl und Zusatzreihen wurden in der Simulation geprüft. ZIP, Prüfsumme und Gazette-Eintrag 7 sind validiert. Nächster Schritt ist der Spieltest mit einem vorhandenen Profil und einer frischen Konfiguration.
 
 ## 1.3.0 – Eingabefilter, eigene Beschriftungen und erweiterte Vorschau
 

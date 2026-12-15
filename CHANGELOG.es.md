@@ -1,5 +1,16 @@
 # InputMonitor – Notas de versión
 
+## [1.2.1] - 2026-12-15
+
+### Added
+
+- Elige 3, 5, 8, 12 o 17 botones y oculta las filas adicionales bajo el ratón. La vista previa se adapta a tu selección. Los botones ocultos siguen apareciendo en el texto y el historial.
+- InputMonitor ahora tiene un icono de WoW en la lista de accesorios.
+
+### Changed
+
+- La descripción de la entrada del ratón explica cuándo InputMonitor detecta la rueda mediante el zoom de la cámara.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

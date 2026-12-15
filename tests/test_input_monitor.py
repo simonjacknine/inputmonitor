@@ -84,7 +84,7 @@ for _, method in ipairs({
     "SetHeight", "SetWidth", "SetAllPoints",
     "SetMovable", "SetClampedToScreen", "RegisterForDrag", "SetJustifyH", "SetJustifyV",
     "SetWordWrap", "SetMinMaxValues", "SetValueStep",
-    "SetObeyStepOnDrag", "EnableMouseWheel", "SetClipsChildren", "SetTexCoord",
+    "SetObeyStepOnDrag", "EnableMouseWheel", "SetClipsChildren",
 }) do methods[method] = function() end end
 function methods:SetPropagateKeyboardInput(value)
     assert(not combat)
@@ -110,6 +110,7 @@ function methods:GetStringWidth() return #self.text * 9 end
 function methods:GetStringHeight() return self.size or 18 end
 function methods:SetAtlas(atlas) self.atlas = atlas end
 function methods:SetTexture(texture) self.texture = texture end
+function methods:SetTexCoord(...) self.texCoord = {...} end
 function methods:SetBlendMode(mode) self.blendMode = mode end
 function methods:SetRotation(rotation) self.rotation = rotation end
 function methods:SetTextColor(...) self.textColor = {...} end
@@ -270,7 +271,8 @@ end
 function Settings.CreateSlider(_, setting, options)
     setting.control, setting.options = "slider", options
 end
-function Settings.CreateCheckboxInitializer(setting)
+function Settings.CreateCheckboxInitializer(setting, _, tooltip)
+    setting.tooltip = tooltip
     Settings.CreateCheckbox(nil, setting)
     return {setting = setting}
 end
@@ -397,6 +399,7 @@ class InputMonitorTests(unittest.TestCase):
 
     def test_manifest_declares_supported_client_interfaces(self):
         manifest = (ADDON / "InputMonitor.toc").read_text(encoding="utf-8")
+        self.assertIn(r"## IconTexture: Interface\Icons\INV_Gizmo_01", manifest.splitlines())
         line = next(line for line in manifest.splitlines() if line.startswith("## Interface:"))
         versions = json.loads((ADDON.parent / "tools/client-versions.json").read_text(encoding="utf-8"))
         active = {client["interface"] for client in versions["flavors"].values()}
@@ -1169,6 +1172,15 @@ class InputMonitorTests(unittest.TestCase):
                     assert(nativeOptions.InputMonitor_keyboardAnchor.options()[1][2] == label)
                     assert(deviceCell(key))
                 """, fixed_label, key)
+
+    def test_mouse_wheel_tooltip_explains_zoom_in_each_language(self):
+        for locale, phrase in (("enUS", "camera zoom"), ("deDE", "Kamerazoom"),
+                               ("frFR", "zoom de la caméra"), ("esES", "zoom de la cámara"),
+                               ("esMX", "zoom de la cámara")):
+            with self.subTest(locale=locale):
+                self.load_addon(locale)
+                self.lua.execute('fire("ADDON_LOADED", "InputMonitor")')
+                self.assertIn(phrase, self.lua.globals().nativeOptions.InputMonitor_showMouse.tooltip)
 
     def test_scrolling_colors_and_backdrop_can_be_adjusted_independently(self):
         self.lua.execute("""
