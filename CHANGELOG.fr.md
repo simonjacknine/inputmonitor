@@ -1,5 +1,16 @@
 # InputMonitor – Notes de version
 
+## [1.2.1] - 2026-12-15
+
+### Added
+
+- Choisissez 3, 5, 8, 12 ou 17 boutons et masquez les rangées sous la souris. L’aperçu suit votre choix. Les boutons masqués restent visibles dans le texte et l’historique.
+- InputMonitor dispose désormais d’une icône de WoW dans la liste des extensions.
+
+### Changed
+
+- L’infobulle de la souris explique quand InputMonitor détecte la molette grâce au zoom de la caméra.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

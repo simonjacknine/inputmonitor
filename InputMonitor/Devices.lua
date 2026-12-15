@@ -361,12 +361,20 @@ local mouseButtons = {
     { "WHEELUP", "Up" }, { "WHEELDOWN", "Down" },
 }
 local mouseArt = "Interface/AddOns/InputMonitor/Art/Mouse/"
+local MOUSE_BODY_HEIGHT = 149
 
 local function mouseSection(parent, id)
     if id == "diagram" then return mouseDiagram(parent) end
     local skin = addon.MouseSkins[id]
     local section = newSection(parent, 0, 0, 156, 190)
-    section.frame.surface:SetTexture(mouseArt .. id .. ".tga")
+    section.bodyButtons = #skin.buttons - 2 -- The two wheel directions are not buttons.
+    -- The artwork includes empty keycaps below the shell. Crop them out and
+    -- draw the extra rows with the existing button textures at their own size.
+    local surface = section.frame.surface
+    surface:SetTexture(mouseArt .. id .. ".tga")
+    surface:ClearAllPoints()
+    anchor(surface, section.frame, 0, 0, section.width, MOUSE_BODY_HEIGHT)
+    surface:SetTexCoord(0, 1, 0, MOUSE_BODY_HEIGHT / section.height)
     local function key(button, label, x, y, width, height)
         local cell = addCell(section, button, label, x, y, width, height)
         cell.fill:SetTexture(mouseArt .. "button.tga")
@@ -579,6 +587,35 @@ local function positionCell(section, cell, x, y, width, height)
     cell.frame:Show()
 end
 
+local function arrangeMouse(section, db)
+    local count = tonumber(db.mouseButtonCount) or 17
+    local body = section.bodyButtons or 3
+    if not db.showMouseExtraRows then count = math.min(count, body) end
+    local columns = section.bodyButtons and 7 or 4
+    local extra = math.max(0, count - body)
+    local rows = math.ceil(extra / columns)
+    for i = 4, 17 do
+        local cell = section.cells["BUTTON" .. i]
+        if i > count then
+            cell.frame:Hide()
+        elseif i <= body then
+            cell.frame:Show()
+        else
+            -- Center a partial row without moving buttons on the shell.
+            local col = (i - body - 1) % columns
+            local rowCount = math.min(columns, count - i + 1 + col)
+            local x = math.ceil((section.width - rowCount * (cell.width + GAP) + GAP) / 2)
+            positionCell(section, cell, x + col * (cell.width + GAP), cell.y, cell.width, cell.height)
+        end
+    end
+    if section.bodyButtons then
+        section.height = MOUSE_BODY_HEIGHT + (rows > 0 and 3 + rows * 19 or 0)
+    else
+        section.height = 65 + rows * 19
+    end
+    section.frame:SetSize(section.width, section.height)
+end
+
 local function customCells(section, keys)
     local list, seen = {}, {}
     for key in keys:gmatch("%S+") do
@@ -656,6 +693,7 @@ function Board:Style(device)
     local highlight = {CreateColorFromHexString(db[device.."Highlight"]):GetRGB()}
     local activeLegend = contrastingLegend(unpack(highlight))
     if device == "keyboard" then arrangeKeyboard(section, db, self.tenkeyless) end
+    if device == "mouse" then arrangeMouse(section, db) end
     for _, c in pairs(section.cells) do
         c.highlight, c.activeLegend = highlight, activeLegend
         if device == "keyboard" then

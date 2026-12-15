@@ -26,13 +26,14 @@ local function option(page, key, label, default, low, high, step)
     options[#options+1] = spec
     return spec
 end
-local function selectOption(page, key, label, choices)
-    local spec = option(page, key, label, choices[1][1])
+local function selectOption(page, key, label, choices, default)
+    local spec = option(page, key, label, default or choices[1][1])
     spec.order, spec.choices = {}, {}
     for i, choice in ipairs(choices) do
         spec.order[i] = choice[1]
         spec.choices[choice[1]] = {label=choice[2]}
     end
+    return spec
 end
 
 selectOption("devices", "keyboardView", tr("Keyboard size", "Tastaturformat", "Format du clavier", "Formato de teclado"), {
@@ -44,6 +45,19 @@ option("devices", "keyFontSize", tr("Key labels", "Schriftgröße der Tasten", "
 option("devices", "keyBorder", tr("Key border", "Rahmenbreite", "Bordure des touches", "Borde de teclas"), 0, 0, 3)
 option("devices", "roundedKeys", tr("Rounded keys", "Abgerundete Tasten", "Touches arrondies", "Teclas redondeadas"), false)
 option("devices", "analogMotion", tr("Stick and trigger travel", "Stick- und Triggerbewegung", "Course des sticks et gâchettes", "Recorrido de palancas y gatillos"), false)
+
+selectOption("mouse", "mouseButtonCount", tr("Mouse buttons", "Maustasten", "Boutons de souris", "Botones del ratón"), {
+    {"3","3"}, {"5","5"}, {"8","8"}, {"12","12"}, {"17","17"},
+}, "17").tooltip = tr(
+    "Includes wheel click. Scrolling stays visible. Hidden buttons still appear in captions and history.",
+    "Der Radklick zählt mit. Beide Scrollrichtungen bleiben sichtbar. Ausgeblendete Tasten erscheinen weiterhin in Laufschrift und Verlauf.",
+    "Le clic molette est inclus. Le défilement reste visible. Les boutons masqués restent visibles dans le texte et l’historique.",
+    "Incluye el clic de la rueda. El desplazamiento sigue visible. Los botones ocultos siguen apareciendo en el texto y el historial.")
+option("mouse", "showMouseExtraRows", tr("Show extra rows", "Zusatzreihen anzeigen", "Afficher les rangées en plus", "Mostrar filas adicionales"), true).tooltip = tr(
+    "Show extra buttons in rows below the mouse. In the button diagram, this applies to M4 through M17.",
+    "Zeigt Tasten ohne Platz auf dem Gehäuse unter der Maus an. Im Tastenschema betrifft das M4 bis M17.",
+    "Affiche sous la souris les boutons qui ne tiennent pas sur la coque. Dans le schéma, cela concerne M4 à M17.",
+    "Muestra debajo del ratón los botones que no caben en la carcasa. En el esquema se aplica a M4 hasta M17.")
 
 local labels = {keyboard=L.showKeyboard, mouse=L.showMouse, controller=L.showController, text=L.scrollingText}
 local colors = {keyboard="FFFFE085", mouse="FF8DD9FF", controller="FFBAFFB3"}
@@ -86,7 +100,7 @@ function addon.DisplayValue(spec, value)
     elseif spec.choices then
         return spec.choices[value] and value or spec.default
     elseif type(spec.default) == "boolean" then
-        return value == true
+        if type(value) == "boolean" then return value end
     elseif type(value) == "string" and #value == 8 and value:match("^%x+$") then
         return value:upper()
     end

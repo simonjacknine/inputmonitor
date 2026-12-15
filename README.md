@@ -27,6 +27,7 @@ Install **Input Monitor** through [CurseForge](https://www.curseforge.com/wow/ad
 Open **Live preview** from settings or type `/inputmonitor preview`. Drag the window beside the settings and switch between devices and sample captions. Preview inputs stay out of your history. Press Escape to close the window.
 
 - **Device overlay** lets you scale each device from 50 to 200% and set separate highlights. Active labels automatically switch between black and white for contrast. Choose Full/TKL, 75%, 65%, 60%, WASD or Custom. Under **Choose keys**, enter a list such as `Q W E R SPACE LCTRL` in display order. Keys outside the diagram still appear in captions. Adjust keyboard label size, borders and rounded corners independently.
+- **Mouse** lets you show 3, 5, 8, 12 or 17 buttons, including wheel click. Both scroll directions stay visible. Turn off **Show extra rows** to keep only the buttons on the mouse body. In the button diagram this leaves the three main buttons. Hidden buttons still work in captions, combinations and history.
 - **Stick and trigger travel** displays moving dots and trigger bars when the client supplies mapped axes. Digital highlights remain available.
 - **Position** supports a grid, snapping and numeric coordinates. X and Y locate the center in UI units from the bottom left of the screen. Select **Group** for each member and position any member to move the group. Ungrouping restores the individual anchor. **Reset position** removes only that member from the group.
 - **Scrolling Combat Text** supports font, size, outline, speed and 1 to 9 lanes. Disable the global text color to use separate device colors. Merge repeats within 0.65 seconds into captions such as `W × 4`. With combinations enabled, modifiers also work with wheel input detected through camera zoom.
@@ -58,6 +59,7 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 
 - **A device is missing.** Check both **Input sources** and **Visible diagrams**. Disabling a source also removes its captions. Hiding just the diagram keeps captions available.
 - **Keyboard captions stop while typing.** InputMonitor pauses keyboard tracking while a text field such as chat has focus.
+- **Wheel scrolling is missing.** In the game world, InputMonitor detects wheel movement through camera zoom. If you bind the wheel to another action, scrolling may not appear. InputMonitor leaves your bindings unchanged.
 - **A quick controller tap is missing.** InputMonitor checks the controller up to 40 times per second, at most once per frame. A tap that starts and ends between checks can be missed.
 
 [Report an issue](https://github.com/simonjacknine/inputmonitor/issues/new) with your WoW client and build, add-on version, input device and steps to reproduce the problem.

@@ -977,6 +977,9 @@ local function changeDisplayOption(spec, value)
         refreshScrollStyle()
         scrollLayout:Configure(db, directions[db.direction])
         updateScroll(GetTime(), checkKeyboardFocus(), true)
+    elseif spec.page == "mouse" then
+        board:Style("mouse")
+        updateOverlayLayout()
     elseif spec.page == "devices" then
         board:Configure(db)
         updateOverlayLayout()
@@ -986,8 +989,6 @@ local function changeDisplayOption(spec, value)
 end
 
 local function addDisplayControls(page, parent, layout)
-    layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(
-        page == "position" and L.position or L.appearanceSection))
     local function add(spec)
         local function set(value) changeDisplayOption(spec, value) end
         local key, label, default = spec.key, spec.label, spec.default
@@ -999,9 +1000,9 @@ local function addDisplayControls(page, parent, layout)
             end
             registerSlider(parent, key, label, default, spec.low, spec.high, spec.step, format, label, set)
         elseif spec.choices then
-            registerDropdown(parent, key, label, default, spec.order, spec.choices, label, set)
+            registerDropdown(parent, key, label, default, spec.order, spec.choices, spec.tooltip or label, set)
         elseif type(default) == "boolean" then
-            registerCheckbox(parent, key, label, default, label, set)
+            registerCheckbox(parent, key, label, default, spec.tooltip or label, set)
         else
             local setting = registerSetting(parent, key, Settings.VarType.String, label, default, nil, set)
             layout:AddInitializer(Settings.CreateColorSwatchInitializer(setting, nil, label))
@@ -1058,6 +1059,7 @@ local function registerOptions()
     deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.showMouse))
     registerDropdown(deviceCategory, "mouseSkin", L.mouseSkin, "diagram",
         addon.MouseSkinOrder, addon.MouseSkins, L.mouseSkinTip, setMouseSkin)
+    addDisplayControls("mouse", deviceCategory, deviceLayout)
 
     deviceLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.controllerSection))
     registerDropdown(deviceCategory, "controllerStyle", L.controller, "auto", styleOrder, styles,
@@ -1165,6 +1167,7 @@ local function registerOptions()
     addPositionOptions("mouse", "mouseAnchor", L.showMouse, addon.DevicePositionOrder, L.positionTip)
     addPositionOptions("controller", "controllerAnchor", L.controllerSection, addon.DevicePositionOrder, L.positionTip)
     addPositionOptions("text", "scrollAnchor", L.scrollingText, addon.ScrollPositionOrder, L.scrollPositionTip)
+    positionLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.position))
     addDisplayControls("position", positionCategory, positionLayout)
     Settings.RegisterAddOnCategory(category)
 end

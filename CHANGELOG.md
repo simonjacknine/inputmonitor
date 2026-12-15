@@ -1,5 +1,16 @@
 # InputMonitor changelog
 
+## [1.2.1] - 2026-12-15
+
+### Added
+
+- Choose 3, 5, 8, 12 or 17 mouse buttons and hide extra rows below the mouse. The live preview follows your selection. Hidden buttons still appear in captions and history.
+- InputMonitor now has a built-in WoW icon in the AddOns list.
+
+### Changed
+
+- The mouse input tooltip explains when camera zoom lets InputMonitor detect wheel movement.
+
 ## [1.2.0] - 2026-12-14
 
 ### Added

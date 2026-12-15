@@ -51,6 +51,121 @@ class AppearanceTests(unittest.TestCase):
             assert(deviceCell("Num") and deviceCell("W"))
         """)
 
+    def test_mouse_button_limits_and_rows_on_every_skin(self):
+        self.lua.execute("""
+            fire("ADDON_LOADED", "InputMonitor")
+            local counts = nativeOptions.InputMonitor_mouseButtonCount
+            local rows = nativeOptions.InputMonitor_showMouseExtraRows
+            assert(counts.control == "dropdown" and rows.control == "checkbox")
+            assert(counts.category == nativeOptions.InputMonitor_mouseSkin.category)
+            assert(rows.category == counts.category and rows:GetValue() and counts:GetValue() == "17")
+            local options = counts.options()
+            assert(#options == 5)
+            set("mouseScale", 125)
+            for _,skin in ipairs(addonNamespace.MouseSkinOrder) do
+                set("mouseSkin", skin)
+                local section = board.sections.mouse
+                local cells = section.cells
+                local positions = addonNamespace.MouseSkins[skin].buttons
+                local shell = positions and #positions - 2 or 3
+                local frameCount = #frames
+                for i,n in ipairs({3,5,8,12,17}) do
+                    assert(options[i][1] == tostring(n))
+                    counts:SetValue(options[i][1])
+                    for _,show in ipairs({false,true}) do
+                        rows:SetValue(show)
+                        local last = show and n or math.min(n,shell)
+                        for k=1,17 do
+                            local cell = cells["BUTTON"..k]
+                            assert(cell.frame:IsVisible() == (k <= last), skin..":"..n..":"..k)
+                            if k <= last then
+                                local x, y = cell.frame.point[4], -cell.frame.point[5]
+                                assert(x >= 0 and x+cell.width <= section.width)
+                                assert(y >= 0 and y+cell.height <= section.height)
+                            end
+                        end
+                        assert(cells.WHEELUP.frame:IsVisible() and cells.WHEELDOWN.frame:IsVisible())
+                        assert(section.height * 1.25 == InputMonitorMouseOverlay.height)
+                        if last <= shell then
+                            assert(section.height < (positions and 150 or 70))
+                            if positions then
+                                assert(section.frame.surface.texCoord[4] < 150 / 190)
+                            end
+                        end
+                        assert(#frames == frameCount)
+                    end
+                end
+            end
+        """)
+
+    def test_compact_mouse_keeps_held_buttons_chords_and_history(self):
+        self.lua.execute("""
+            InputMonitorDB={mouseSkin="sport", mouseButtonCount="5", showMouseExtraRows=false}
+            fire("ADDON_LOADED", "InputMonitor")
+            assert(deviceCell("M5") and not deviceCell("M6"))
+            fire("GLOBAL_MOUSE_DOWN","Button5")
+            set("mouseButtonCount","3")
+            assert(not deviceCell("M5"))
+            set("mouseButtonCount","5")
+            assert(deviceCell("M5",true))
+            fire("GLOBAL_MOUSE_UP","Button5")
+            tick(1.2)
+            set("historyMode",true)
+            fire("MODIFIER_STATE_CHANGED","LCTRL",1)
+            fire("GLOBAL_MOUSE_DOWN","Button17")
+            fire("GLOBAL_MOUSE_UP","Button17")
+            fire("MODIFIER_STATE_CHANGED","LCTRL",0)
+            assert(rendered("STRG + Taste 17") and not deviceCell("M17"))
+            CameraZoomIn(1)
+            assert(board.sections.mouse.cells.WHEELUP.lit)
+            tick(1.2)
+            assert(rendered("Mausrad hoch"))
+            checkCaptions(2)
+        """)
+
+    def test_mouse_preview_and_resets_follow_visible_rows(self):
+        self.lua.execute("""
+            InputMonitorDB={mouseButtonCount="999",mouseSkin="sport"}
+            fire("ADDON_LOADED", "InputMonitor")
+            assert(InputMonitorDB.mouseButtonCount=="17" and deviceCell("M17"))
+            cmd("preview mouse")
+            tick(.1)
+            local large = InputMonitorPreview.height
+            set("showMouseExtraRows",false)
+            tick(.1)
+            assert(InputMonitorPreview.height < large and not deviceCell("M6"))
+            set("mouseButtonCount","3")
+            set("historyMode",true)
+            local category=nativeOptions.InputMonitor_mouseButtonCount.category
+            Settings.OpenToCategory(category:GetID())
+            category.page.Header.DefaultsButton.scripts.OnClick()
+            local dialog=nativeOptions.dialog
+            StaticPopupDialogs[dialog.name].OnAccept(nil,dialog.data)
+            assert(InputMonitorDB.historyMode and InputMonitorDB.showMouseExtraRows)
+            assert(InputMonitorDB.mouseButtonCount=="17" and deviceCell("M17"))
+            set("mouseButtonCount","8")
+            set("showMouseExtraRows",false)
+            cmd("reset")
+            assert(InputMonitorDB.mouseButtonCount=="17" and InputMonitorDB.showMouseExtraRows)
+            assert(deviceCell("M17"))
+        """)
+
+    def test_compact_mouse_reflows_group_without_changing_saved_anchor(self):
+        self.lua.execute("""
+            InputMonitorDB={mouseSkin="sport",mouseGrouped=true,controllerGrouped=true,showKeyboard=false}
+            fire("ADDON_LOADED", "InputMonitor")
+            cmd("pos mouse 700 500")
+            local mouse, pad = InputMonitorMouseOverlay, InputMonitorControllerOverlay
+            local anchor = InputMonitorDB.mousePosition
+            local x,y = anchor.x,anchor.y
+            for _,n in ipairs({"3","8","17"}) do
+                set("mouseButtonCount",n)
+                tick(.05)
+                assert(mouse.point[5] - mouse.height - pad.point[5] == InputMonitorDB.groupGap)
+                assert(anchor.x == x and anchor.y == y)
+            end
+        """)
+
     def test_paint_and_analog_state(self):
         self.lua.execute("""
             fire("ADDON_LOADED", "InputMonitor")
