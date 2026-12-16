@@ -22,12 +22,32 @@ Install **Input Monitor** through [CurseForge](https://www.curseforge.com/wow/ad
 
 **Try a captions-only setup.** Leave **Keyboard** enabled under **Input sources**, turn off **Device overlay** and enable **Scrolling Combat Text**. With **Show combinations** enabled, close the settings, hold Ctrl and tap G. The combination appears when you release G. Use `/inputmonitor place text` to move it.
 
+## Filter inputs and name shortcuts
+
+Open **Input filters** with `/inputmonitor filters`. These settings affect scrolling text and fixed history. The device graphics still highlight every enabled input. The default **All inputs** mode preserves your existing combination setting.
+
+1. For **Keyboard**, choose **Hide selection**. The initial selection is `W A S D`.
+2. Leave **Show combinations** enabled. Under **Manage names**, enter `CTRL+Q` and `Interrupt`. Choose **Key and name**.
+3. In **Live preview → Text**, select **Run + Ctrl+Q**. In the game, hold W and press Ctrl+Q. W stays lit. Releasing either Ctrl or Q shows `CTRL + Q · Interrupt` once. Releasing W adds no text.
+
+Use **Edit selection** to enter space-separated inputs. Choose **Only selection** to keep just those inputs or **Device only** to omit a whole device from the text. Include modifiers in the selection when you want them in shortcuts.
+
+| Device | Initial selection | Other examples |
+| --- | --- | --- |
+| Keyboard | `W A S D` | `CTRL SHIFT ALT SPACE Q E` |
+| Mouse | `M1 M2` (left and right click) | `M3 M4 M5 WHEELUP WHEELDOWN` |
+| Gamepad | `STICKS` (all stick directions) | `PAD1 PAD2 LSTICKUP RSTICKRIGHT` |
+
+**Combinations only** hides individual presses. **Modifiers + current key** pairs each new key with held modifiers. For example, hold Ctrl and tap Q then E to show two shortcuts. Both modes enable **Show combinations**. Turning that option off returns to **All inputs** and shows presses individually.
+
+**Manage names** accepts a single key or a combination such as `SHIFT+M4`. Use the arrows to edit or delete a name and **New** to add another. Names can contain up to 40 characters. **Name** falls back to the key for unnamed inputs. Repeats of different inputs stay separate even if their names match. Changing filters or names clears the current captions and history.
+
 ## Customize your display
 
 Open **Live preview** from settings or type `/inputmonitor preview`. Drag the window beside the settings and switch between devices and sample captions. Preview inputs stay out of your history. Press Escape to close the window.
 
 - **Device overlay** lets you scale each device from 50 to 200% and set separate highlights. Active labels automatically switch between black and white for contrast. Choose Full/TKL, 75%, 65%, 60%, WASD or Custom. Under **Choose keys**, enter a list such as `Q W E R SPACE LCTRL` in display order. Keys outside the diagram still appear in captions. Adjust keyboard label size, borders and rounded corners independently.
-- **Mouse** lets you show 3, 5, 8, 12 or 17 buttons, including wheel click. Both scroll directions stay visible. Turn off **Show extra rows** to keep only the buttons on the mouse body. In the button diagram this leaves the three main buttons. Hidden buttons still work in captions, combinations and history.
+- **Mouse** lets you show 3, 5, 8, 12 or 17 buttons, including wheel click. Both scroll directions stay visible. Turn off **Show extra rows** to keep only the buttons on the mouse body. In the button diagram this leaves the three main buttons. Use **Input filters** to choose which buttons appear in captions and history independently of the diagram.
 - **Stick and trigger travel** displays moving dots and trigger bars when the client supplies mapped axes. Digital highlights remain available.
 - **Position** supports a grid, snapping and numeric coordinates. X and Y locate the center in UI units from the bottom left of the screen. Select **Group** for each member and position any member to move the group. Ungrouping restores the individual anchor. **Reset position** removes only that member from the group.
 - **Scrolling Combat Text** supports font, size, outline, speed and 1 to 9 lanes. Disable the global text color to use separate device colors. Merge repeats within 0.65 seconds into captions such as `W × 4`. With combinations enabled, modifiers also work with wheel input detected through camera zoom.
@@ -45,6 +65,7 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | --- | --- |
 | `/inputmonitor` or `/inputmonitor options` | Open settings outside combat. |
 | `/inputmonitor place keyboard` | Pick a fixed position outside combat. Replace `keyboard` with `mouse`, `controller` or `text` for another display. Left-click to save. Right-click or press Escape to cancel. Entering combat cancels placement. |
+| `/inputmonitor filters` | Open input filters and custom names. |
 | `/inputmonitor preview text` | Toggle a preview for `keyboard`, `mouse`, `controller` or `text`. |
 | `/inputmonitor keys W A S D SPACE` | Select and show a custom set of keys. |
 | `/inputmonitor pos mouse 400 300` | Center the mouse or its group at X 400 and Y 300. |
@@ -53,7 +74,7 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | `/inputmonitor show` or `/inputmonitor hide` | Show or hide the selected displays together. |
 | `/inputmonitor alpha 30` | Set background transparency for devices and captions. The range is 0 (opaque) to 100 (fully transparent). |
 | `/inputmonitor cursor bottomright` | Anchor the keyboard to the pointer, or the captions in text-only mode. Choose `bottomright`, `bottomleft`, `topright`, `topleft` or `fixed`. |
-| `/inputmonitor reset` | Show InputMonitor and restore default display settings and positions. |
+| `/inputmonitor reset` | Show InputMonitor, clear custom names and reset display settings, filters and positions. |
 
 ## Troubleshooting
 

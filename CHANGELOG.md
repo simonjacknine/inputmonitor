@@ -1,5 +1,18 @@
 # InputMonitor changelog
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Filter scrolling text and history separately for each device. Keep movement keys, camera clicks or stick directions visible only on the device overlay.
+- Choose all inputs, combinations only, or held modifiers with the current key. Your existing settings still work by default.
+- Name keys and combinations. Show the key, its name or both. Different inputs with the same name keep separate repeat counts.
+- Preview a shortcut while running, Shift with mouse button 4, or Q followed by E. These examples stay out of your history.
+
+### Changed
+
+- Show combinations is now under Input filters. Open the page with /inputmonitor filters.
+
 ## [1.2.1] - 2026-12-15
 
 ### Added

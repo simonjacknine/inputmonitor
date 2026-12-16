@@ -171,6 +171,33 @@ if language == "deDE" then
             ["id"] = 7,
             ["version"] = "1.2.1",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Filtere Laufschrift und Verlauf pro Gerät. Bewegungstasten, Kameraklicks und Stickrichtungen kannst du nur auf der Gerätegrafik anzeigen.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Wähle alle Eingaben, nur Kombinationen oder gehaltene Modifikatoren mit der aktuellen Taste. Deine bisherigen Einstellungen bleiben der Standard.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Gib Tasten und Kombinationen eigene Namen. Zeige die Taste, den Namen oder beides an. Verschiedene Eingaben mit gleichem Namen zählen getrennt.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Probiere in der Vorschau ein Kürzel beim Laufen, Umschalt mit Maustaste 4 oder Q gefolgt von E aus. Die Beispiele verändern deinen Verlauf nicht.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Du findest „Tastenkombinationen anzeigen“ jetzt unter „Eingabefilter“. Mit /inputmonitor filters öffnest du die Seite direkt.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-16",
+            ["id"] = 8,
+            ["version"] = "1.3.0",
+        },
     }
 elseif language == "esES" then
     profile = {
@@ -340,6 +367,33 @@ elseif language == "esES" then
             ["date"] = "2026-12-15",
             ["id"] = 7,
             ["version"] = "1.2.1",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Filtra el texto y el historial por dispositivo. Puedes mostrar las teclas de movimiento, los clics de cámara y las direcciones de las palancas solo en el gráfico del dispositivo.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Muestra todas las entradas, solo combinaciones o los modificadores pulsados junto con la tecla actual. Se conservan tus ajustes por defecto.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Asigna nombres a las teclas y combinaciones. Muestra la tecla, el nombre o ambos. Las entradas distintas con el mismo nombre cuentan sus repeticiones por separado.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Prueba en la vista previa un atajo al correr, Mayús con el botón 4 del ratón o Q seguido de E. Los ejemplos no se añaden al historial.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "La opción «Mostrar combinaciones» está ahora en «Filtros de entrada». Abre la página con /inputmonitor filters.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-16",
+            ["id"] = 8,
+            ["version"] = "1.3.0",
         },
     }
 elseif language == "frFR" then
@@ -511,6 +565,33 @@ elseif language == "frFR" then
             ["id"] = 7,
             ["version"] = "1.2.1",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Filtrez le texte défilant et l’historique par appareil. Vous pouvez limiter l’affichage des déplacements, des clics de caméra et des directions des sticks au schéma de l’appareil.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Affichez toutes les entrées, les combinaisons seules ou les modificateurs maintenus avec la touche actuelle. Vos réglages restent actifs par défaut.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Nommez vos touches et combinaisons. Affichez la touche, son nom ou les deux. Les répétitions de deux entrées portant le même nom sont comptées séparément.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Testez un raccourci en courant, Maj avec le bouton 4 de la souris ou Q puis E dans l’aperçu. Ces exemples restent hors de votre historique.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "L’option « Afficher les combinaisons » se trouve désormais dans « Filtres de saisie ». Ouvrez cette page avec /inputmonitor filters.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-16",
+            ["id"] = 8,
+            ["version"] = "1.3.0",
+        },
     }
 else
     profile = {
@@ -680,6 +761,33 @@ else
             ["date"] = "2026-12-15",
             ["id"] = 7,
             ["version"] = "1.2.1",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Filter scrolling text and history separately for each device. Keep movement keys, camera clicks or stick directions visible only on the device overlay.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Choose all inputs, combinations only, or held modifiers with the current key. Your existing settings still work by default.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Name keys and combinations. Show the key, its name or both. Different inputs with the same name keep separate repeat counts.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Preview a shortcut while running, Shift with mouse button 4, or Q followed by E. These examples stay out of your history.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Show combinations is now under Input filters. Open the page with /inputmonitor filters.",
+                    ["type"] = "improved",
+                },
+            },
+            ["date"] = "2026-12-16",
+            ["id"] = 8,
+            ["version"] = "1.3.0",
         },
     }
 end

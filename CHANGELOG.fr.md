@@ -1,5 +1,18 @@
 # InputMonitor – Notes de version
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Filtrez le texte défilant et l’historique par appareil. Vous pouvez limiter l’affichage des déplacements, des clics de caméra et des directions des sticks au schéma de l’appareil.
+- Affichez toutes les entrées, les combinaisons seules ou les modificateurs maintenus avec la touche actuelle. Vos réglages restent actifs par défaut.
+- Nommez vos touches et combinaisons. Affichez la touche, son nom ou les deux. Les répétitions de deux entrées portant le même nom sont comptées séparément.
+- Testez un raccourci en courant, Maj avec le bouton 4 de la souris ou Q puis E dans l’aperçu. Ces exemples restent hors de votre historique.
+
+### Changed
+
+- L’option « Afficher les combinaisons » se trouve désormais dans « Filtres de saisie ». Ouvrez cette page avec /inputmonitor filters.
+
 ## [1.2.1] - 2026-12-15
 
 ### Added

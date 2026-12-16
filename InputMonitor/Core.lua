@@ -12,19 +12,6 @@ local DEFAULT_FADE = 1
 local MIN_FADE, MAX_FADE = 0.3, 3
 local HOLD_DELAY = 0.3
 
-local mouseLabels = {
-    LeftButton = L.mouseLeft,
-    RightButton = L.mouseRight,
-    MiddleButton = L.mouseMiddle,
-}
-local keyLabels = {
-    LSHIFT = L.shift .. " L", RSHIFT = L.shift .. " R", SHIFT = L.shift,
-    LCTRL = L.ctrl .. " L", RCTRL = L.ctrl .. " R", CTRL = L.ctrl,
-    LALT = "Alt L", ALT = "Alt",
-    LMETA = "Win L", RMETA = "Win R", META = "Win",
-    SPACE = L.space, ESCAPE = "Esc", BACKSPACE = L.backspace,
-    UP = L.up, DOWN = L.down, LEFT = L.left, RIGHT = L.right,
-}
 local modifiers = {
     LSHIFT = true, RSHIFT = true, SHIFT = true,
     LCTRL = true, RCTRL = true, CTRL = true,
@@ -36,12 +23,6 @@ local modifierReaders = {
     LCTRL = IsLeftControlKeyDown, RCTRL = IsRightControlKeyDown, CTRL = IsControlKeyDown,
     LALT = IsLeftAltKeyDown, RALT = IsRightAltKeyDown, ALT = IsAltKeyDown,
     LMETA = IsLeftMetaKeyDown, RMETA = IsRightMetaKeyDown, META = IsMetaKeyDown,
-}
-local comboModifiers = {
-    LCTRL = { 1, L.ctrl:upper() }, RCTRL = { 1, L.ctrl:upper() }, CTRL = { 1, L.ctrl:upper() },
-    LSHIFT = { 2, L.shift }, RSHIFT = { 2, L.shift }, SHIFT = { 2, L.shift },
-    LALT = { 3, "Alt" }, RALT = { 3 }, ALT = { 3, "Alt" },
-    LMETA = { 4, "Win" }, RMETA = { 4, "Win" }, META = { 4, "Win" },
 }
 local cursorAliases = {
     fest = "fixed", untenrechts = "bottomright", untenlinks = "bottomleft",
@@ -78,9 +59,9 @@ local keyboard, mouse, controller, padSample = {}, {}, {}, {}
 local trackedInputs = { keyboard = keyboard, mouse = mouse, controller = controller }
 local deviceOptions = { keyboard = "showKeyboard", mouse = "showMouse", controller = "showController" }
 local diagramOptions = { keyboard = "showKeyboardDiagram", mouse = "showMouseDiagram", controller = "showControllerDiagram" }
+local filterOptions = { keyboard = "keyboardFilter", mouse = "mouseFilter", controller = "controllerFilter" }
 local anchorOptions = { keyboard = "keyboardAnchor", mouse = "mouseAnchor", controller = "controllerAnchor", text = "scrollAnchor" }
-local heldInputs = { keyboard = {}, mouse = {}, controller = {} }
-local openChord
+local captions, heldInputs, filterCategory
 local activeTexts, freeTexts = {}, {}
 local db, overlay, scrollLayer, category, board, positions
 local displayFrames = {}
@@ -96,7 +77,8 @@ inputFrame:RegisterEvent("ADDON_LOADED")
 
 local function usesDevice(device)
     return not db.hidden and db[deviceOptions[device]]
-        and (db.showScrollingText or (db.showDeviceOverlay and db[diagramOptions[device]]))
+        and ((db.showScrollingText and db[filterOptions[device]] ~= "none")
+            or (db.showDeviceOverlay and db[diagramOptions[device]]))
 end
 
 local function hasOutput()
@@ -161,7 +143,7 @@ local function recycleText(entry)
     end
     entry.font:Hide()
     entry.backdrop:Hide()
-    entry.sources, entry.pendingHold = nil, nil
+    entry.identity, entry.sources, entry.pendingHold = nil, nil, nil
     freeTexts[#freeTexts + 1] = entry
     if #previews == 0 and #activeTexts == 0 then scrollLayout:ResetBounds() end
     if db.historyMode then scrollLayout.dirty = true end
@@ -220,12 +202,12 @@ local function updateScroll(now, focused, reassign)
     if scrollLayout.changed then positions:Layout() end
 end
 
-local function scrollText(device, label, sources, pendingHold)
+local function scrollText(device, label, identity, sources, pendingHold)
     if not scrollLayer:IsVisible() then return end
     local now = GetTime()
     local prior = activeTexts[#activeTexts]
     local entry
-    if db.mergeRepeats and prior and prior.device == device and prior.label == label
+    if db.mergeRepeats and prior and prior.identity == identity
         and now - prior.started <= 0.65 then
         entry = prior
         scrollLayout:Remove(entry)
@@ -235,9 +217,10 @@ local function scrollText(device, label, sources, pendingHold)
         local limit = db.historyMode and db.historyLines or MAX_SCROLL_TEXTS
         if #activeTexts >= limit then releaseText(1) end
         entry = acquireText(device, label)
-        entry.label, entry.count = label, 1
+        entry.count = 1
         activeTexts[#activeTexts + 1] = entry
     end
+    entry.identity, entry.label = identity, label
     entry.stamp = db.historyMode and date("%H:%M:%S") or ""
     entry.font:SetText(caption(entry))
     scrollLayout:Add(entry, false)
@@ -261,32 +244,8 @@ local function clearUnusedInputs()
     end
 end
 
-local function mouseLabel(button)
-    return mouseLabels[button] or button:gsub("^[Bb][Uu][Tt][Tt][Oo][Nn](%d+)$", L.button .. " %1")
-end
-
-local function chordOrder(a, b)
-    if a.rank ~= b.rank then return a.rank < b.rank end
-    return a.label < b.label
-end
-
 local function clearHeldInputs(device)
-    if openChord then
-        for _, member in ipairs(openChord) do
-            if not device or member.device == device then
-                openChord = nil
-                break
-            end
-        end
-    end
-    for source, inputs in pairs(heldInputs) do
-        if not device or source == device then
-            for _, input in pairs(inputs) do
-                if input.preview then recycleText(input.preview) end
-            end
-            clearInputs(inputs)
-        end
-    end
+    captions:Clear(device)
 end
 
 local function removeDeviceTexts(device)
@@ -310,76 +269,9 @@ local function checkKeyboardFocus()
     return focused
 end
 
-local function displayLabel(device, id, fallback)
-    if device == "controller" then return board:GetLabel(device, id) or fallback end
-    if device == "keyboard" then
-        if keyLabels[id] then return keyLabels[id] end
-        -- Keep literal local characters and distinguish the numeric keypad.
-        if id:match("^%u[%u%d_]+$") and not id:match("^NUMPAD") then
-            return board:GetLabel(device, id) or fallback
-        end
-    end
-    return fallback
-end
-
-local function trackInput(device, id, fallback)
-    local modifier = device == "keyboard" and comboModifiers[id]
-    local rank = device == "keyboard" and 5 or device == "mouse" and 6 or 7
-    local label = displayLabel(device, id, fallback)
-    local entry = {
-        device = device, fallback = fallback, label = modifier and modifier[2] or label,
-        rank = modifier and modifier[1] or rank, started = GetTime(), singleLabel = label,
-    }
-    heldInputs[device][id] = entry
-    if not db.combinations then
-        entry.shownOnPress = true
-        scrollText(device, label, nil, entry)
-        return
-    end
-
-    local members = {}
-    for _, inputs in pairs(heldInputs) do
-        for _, input in pairs(inputs) do members[#members + 1] = input end
-    end
-    if #members < 2 then return end
-
-    -- The next release consumes this snapshot. Still-held keys can then
-    -- participate in another chord when a new key is pressed.
-    openChord = members
-    for _, input in ipairs(members) do input.combined = true end
-end
-
-local function emitChord(members)
-    table.sort(members, chordOrder)
-    local labels, sources = {}, {}
-    for _, member in ipairs(members) do
-        if member.preview then
-            recycleText(member.preview)
-            member.preview = nil
-        end
-        sources[member.device] = true
-        labels[#labels + 1] = member.label
-    end
-    scrollText(members[1].device, table.concat(labels, " + "), sources)
-end
-
 local function releaseInput(device, id)
     board:Release(device, id)
-    local input = heldInputs[device][id]
-    if not input then return end
-    heldInputs[device][id] = nil
-    local hadPreview = input.preview ~= nil
-    if hadPreview then
-        recycleText(input.preview)
-        input.preview = nil
-    end
-    if openChord then
-        local members = openChord
-        openChord = nil
-        emitChord(members)
-    elseif not input.combined and (not input.shownOnPress or hadPreview) then
-        scrollText(device, input.singleLabel)
-    end
+    captions:Release(device, id)
 end
 
 local function updateHeld(now, focused)
@@ -387,7 +279,8 @@ local function updateHeld(now, focused)
     for device, inputs in pairs(heldInputs) do
         if not focused or device ~= "keyboard" then
             for _, input in pairs(inputs) do
-                if not input.combined and not input.merged and not input.preview and now - input.started >= HOLD_DELAY then
+                if not input.combined and not input.merged and not input.preview
+                    and now - input.started >= HOLD_DELAY and captions:AllowSingle(input) then
                     for i = #activeTexts, 1, -1 do
                         if activeTexts[i].pendingHold == input then
                             releaseText(i)
@@ -406,12 +299,7 @@ local function displayInput(device, id, label, momentary)
     if not overlay:IsVisible() then return end
     if db.showDeviceOverlay and db[diagramOptions[device]] then board:Press(device, id, momentary) end
     if not db.showScrollingText then return end
-    local analog = device == "controller" and id:find("Stick", 1, true)
-    if not momentary and not analog then
-        trackInput(device, id, label)
-    else
-        scrollText(device, label)
-    end
+    captions:Press(device, id, label, momentary)
 end
 
 local function controllerAppearance()
@@ -422,11 +310,11 @@ end
 
 local function refreshHeldLabels(device)
     local changed = false
-    for id, input in pairs(heldInputs[device]) do
-        local label = displayLabel(device, id, input.fallback)
-        if label ~= input.singleLabel then
-            local modifier = device == "keyboard" and comboModifiers[id]
-            input.label, input.singleLabel = modifier and modifier[2] or label, label
+    for _, input in pairs(heldInputs[device]) do
+        local previous = input.singleLabel
+        captions:RefreshLabel(input)
+        local label = input.singleLabel
+        if label ~= previous then
             local entry = input.preview
             if not entry and input.shownOnPress then
                 for _, text in ipairs(activeTexts) do
@@ -512,7 +400,7 @@ local function sampleController()
         for i = 1, pad.buttons and (pad.buttonCount or 0) or 0 do
             if pad.buttons[i] then
                 local binding = C_GamePad.ButtonIndexToBinding and C_GamePad.ButtonIndexToBinding(i - 1)
-                local id = addon.GamepadBinding(binding) or "button" .. i
+                local id = addon.GamepadBinding(binding) or "PADBUTTON" .. i
                 padSample[id] = stickLabels[id] or binding or L.button .. " " .. i
             end
         end
@@ -598,19 +486,7 @@ local function displayWheel(delta)
     if not usesDevice("mouse") or delta == 0 then return end
     local id = delta > 0 and "WHEELUP" or "WHEELDOWN"
     local label = delta > 0 and L.wheelUp or L.wheelDown
-    if db.combinations and db.showScrollingText and not checkKeyboardFocus() then
-        local members = {}
-        for key, input in pairs(heldInputs.keyboard) do
-            if modifiers[key] then members[#members+1] = input end
-        end
-        if #members > 0 then
-            if db.showDeviceOverlay and db.showMouseDiagram then board:Press("mouse", id, true) end
-            for _, member in ipairs(members) do member.combined = true end
-            members[#members+1] = {device="mouse", label=label, rank=6}
-            emitChord(members)
-            return
-        end
-    end
+    checkKeyboardFocus()
     displayInput("mouse", id, label, true)
 end
 
@@ -730,11 +606,9 @@ end
 local function setCombinations(enabled)
     if db.combinations == enabled then return end
     db.combinations = enabled
-    if openChord then
-        for _, input in ipairs(openChord) do input.combined = nil end
-    end
-    openChord = nil
+    captions:CancelChords()
     if not enabled then
+        if db.captionMode ~= "all" then settings.captionMode:SetValue("all") end
         for i = #activeTexts, 1, -1 do
             if activeTexts[i].sources then releaseText(i) end
         end
@@ -771,6 +645,8 @@ local function createOverlay()
     board:SetKeyboardTheme(db.keyboardTheme)
     board:SetTenkeyless(db.keyboardTKL)
     board:Configure(db)
+    captions = addon.CreateCaptionStream(db, board, scrollText, recycleText)
+    heldInputs = captions.held
     for device, key in pairs(effectOptions) do board:SetEffect(device, db[key]) end
     board:SetEffect("controller", db[padEffectOptions[controllerStyle]])
     scrollLayer = createDisplayFrame("InputMonitorScrollLayer", 10010)
@@ -961,6 +837,40 @@ local function setCoordinates(kind, value)
     return true
 end
 
+-- A snapshot or a visible row may contain inputs that just became private.
+-- Discard these without releasing real keys or clearing the device lights.
+local function refreshCaptions()
+    clearHeldInputs()
+    for i = #activeTexts, 1, -1 do releaseText(i) end
+    captions:RefreshFilters()
+    if scrollLayout.changed then positions:Layout() end
+    addon.RefreshPreview()
+end
+
+local function editFilter(spec)
+    local device = spec.device
+    local field = device.."FilterKeys"
+    addon.EditValue(spec.label, spec.hint, db[field], function(text)
+        local value = addon.ParseFilterKeys(device, text)
+        if not value then return false end
+        if value ~= db[field] then
+            db[field] = value
+            refreshCaptions()
+        end
+        return true
+    end)
+end
+
+local function resetFilters()
+    addon.CloseEditors()
+    db.captionLabels = {}
+    for device, keys in pairs(addon.FilterDefaults) do db[device.."FilterKeys"] = keys end
+    for _, setting in ipairs(optionPages[filterCategory].settings) do
+        setting:SetValue(setting:GetDefaultValue())
+    end
+    refreshCaptions()
+end
+
 local function changeDisplayOption(spec, value)
     local key = spec.key
     value = addon.DisplayValue(spec, value)
@@ -977,6 +887,16 @@ local function changeDisplayOption(spec, value)
         refreshScrollStyle()
         scrollLayout:Configure(db, directions[db.direction])
         updateScroll(GetTime(), checkKeyboardFocus(), true)
+    elseif spec.page == "filters" then
+        if key == "captionMode" and value ~= "all" and not db.combinations then
+            settings.combinations:SetValue(true)
+        end
+        refreshCaptions()
+        if spec.device then
+            updateInputListeners()
+            clearUnusedInputs()
+            updateOverlayLayout()
+        end
     elseif spec.page == "mouse" then
         board:Style("mouse")
         updateOverlayLayout()
@@ -992,6 +912,7 @@ local function addDisplayControls(page, parent, layout)
     local function add(spec)
         local function set(value) changeDisplayOption(spec, value) end
         local key, label, default = spec.key, spec.label, spec.default
+        if spec.heading then layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(spec.heading)) end
         if spec.low then
             local function format(value)
                 if key:find("Scale") or key == "scrollSpeed" then return formatPercent(value) end
@@ -1001,6 +922,10 @@ local function addDisplayControls(page, parent, layout)
             registerSlider(parent, key, label, default, spec.low, spec.high, spec.step, format, label, set)
         elseif spec.choices then
             registerDropdown(parent, key, label, default, spec.order, spec.choices, spec.tooltip or label, set)
+            if spec.device then
+                layout:AddInitializer(CreateSettingsButtonInitializer(label, L.editList,
+                    function() editFilter(spec) end, spec.hint, false))
+            end
         elseif type(default) == "boolean" then
             registerCheckbox(parent, key, label, default, spec.tooltip or label, set)
         else
@@ -1105,7 +1030,6 @@ local function registerOptions()
 
     local scrollCategory, scrollOptionsLayout = createOptionsPage(category, L.scrollingText)
     previewButton(scrollOptionsLayout, "text")
-    registerCheckbox(scrollCategory, "combinations", L.combinations, true, L.combinationsTip, setCombinations)
     registerDropdown(scrollCategory, "direction", L.direction, DEFAULT_DIRECTION, directionOrder, directions, L.directionTip,
         function(value)
             db.direction = value
@@ -1134,6 +1058,15 @@ local function registerOptions()
         end)
 
     addDisplayControls("scroll", scrollCategory, scrollOptionsLayout)
+
+    local filterLayout
+    filterCategory, filterLayout = createOptionsPage(category, L.captionFilters, resetFilters)
+    previewButton(filterLayout, "text")
+    filterLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.captionScope))
+    registerCheckbox(filterCategory, "combinations", L.combinations, true, L.combinationsTip, setCombinations)
+    addDisplayControls("filters", filterCategory, filterLayout)
+    filterLayout:AddInitializer(CreateSettingsButtonInitializer(L.captionNames, L.editNames,
+        function() addon.EditCaptionLabels(db, refreshCaptions) end, L.shortcutHint, false))
 
     local positionCategory, positionLayout, positionPage = createOptionsPage(category, L.position,
         function() positions:Reset() end)
@@ -1192,6 +1125,7 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
         NextHelperDB = nil
         db = InputMonitorDB
         addon.InitDisplayOptions(db)
+        addon.InitCaptions(db)
         db.transparency = math.max(0, math.min(100, tonumber(db.transparency) or DEFAULT_TRANSPARENCY))
         db.scrollBackgroundTransparency = math.max(0, math.min(100,
             tonumber(db.scrollBackgroundTransparency) or db.transparency))
@@ -1219,6 +1153,7 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
         db.showController = db.showController ~= false
         for _, key in pairs(diagramOptions) do db[key] = db[key] ~= false end
         db.combinations = db.combinations ~= false
+        if not db.combinations then db.captionMode = "all" end
         refreshScrollStyle()
         createOverlay()
         registerOptions()
@@ -1239,7 +1174,7 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
             if event == "GLOBAL_MOUSE_DOWN" then
                 if not mouse[value] then
                     mouse[value] = true
-                    displayInput("mouse", value, mouseLabel(value))
+                    displayInput("mouse", value)
                 end
             else
                 mouse[value] = nil
@@ -1255,6 +1190,8 @@ SlashCmdList.INPUTMONITOR = function(message)
     local command, argument = (message or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
     if command == "" or command == "options" then
         if not InCombatLockdown() then Settings.OpenToCategory(category:GetID()) end
+    elseif command == "filters" then
+        if not InCombatLockdown() then Settings.OpenToCategory(filterCategory:GetID()) end
     elseif command == "preview" then
         addon.TogglePreview(db, board, directions, applyScrollStyle, anchorOptions[argument] and argument or nil)
     elseif command == "keys" then
@@ -1276,7 +1213,10 @@ SlashCmdList.INPUTMONITOR = function(message)
         if anchorOptions[argument] and not InCombatLockdown() then positions:Reset(argument) end
     elseif command == "reset" then
         db.customKeys = "Q W E R A S D F"
-        for _, spec in ipairs(addon.DisplayOptions) do settings[spec.key]:SetValue(spec.default) end
+        resetFilters()
+        for _, spec in ipairs(addon.DisplayOptions) do
+            if spec.page ~= "filters" then settings[spec.key]:SetValue(spec.default) end
+        end
         settings.enabled:SetValue(true)
         settings.transparency:SetValue(DEFAULT_TRANSPARENCY)
         settings.direction:SetValue(DEFAULT_DIRECTION)
@@ -1299,7 +1239,6 @@ SlashCmdList.INPUTMONITOR = function(message)
         settings.showMouse:SetValue(true)
         settings.showController:SetValue(true)
         for _, key in pairs(diagramOptions) do settings[key]:SetValue(true) end
-        settings.combinations:SetValue(true)
         positions:Reset()
     elseif command == "alpha" and tonumber(argument) and tonumber(argument) >= 0 and tonumber(argument) <= 100 then
         local percent = math.floor(tonumber(argument) + 0.5)
@@ -1316,6 +1255,6 @@ SlashCmdList.INPUTMONITOR = function(message)
             print("|cffffd100InputMonitor|r  /inputmonitor cursor fixed · bottomright · bottomleft · topright · topleft")
         end
     else
-        print("|cffffd100InputMonitor|r  /inputmonitor · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
+        print("|cffffd100InputMonitor|r  /inputmonitor · filters · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
     end
 end
