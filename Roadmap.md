@@ -1,6 +1,6 @@
 # Input Monitor – Roadmap
 
-**Stand 16.12.2026** · Veröffentlicht [1.2.1](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.2.1) · **1.3.0** lokal umgesetzt, Spieltest und Veröffentlichung offen
+**Stand 16.12.2026** · Veröffentlicht [1.3.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.3.0) · Spieltests offen · Nächstes Ziel **1.4.0**
 
 Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
@@ -33,11 +33,11 @@ Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Co
 - [x] In der Vorschau Laufen mit Tastenkürzel, Maus mit Modifikator und schnelle Folgen simulieren. Beispiele vom echten Verlauf trennen.
 - [x] Automatische Tests und Lua-Prüfung für die fünf aktiven [Clients](tools/client-versions.json) ausführen. Versionshinweise in vier Sprachen, Addon Gazette und ZIP prüfen.
 - [ ] Im Spiel mit bestehenden und neuen Einstellungen die [Eingabefilter](docs/README.de.md#eingaben-filtern-und-tastenkürzel-benennen), Namensverwaltung, Vorschau und den festen Verlauf je Client prüfen. Chatfokus, Social-Optionen und Wechsel in den Kampf einbeziehen.
-- [ ] 1.3.0 auf GitHub veröffentlichen und die Übernahme des ZIP-Pakets bei CurseForge prüfen.
+- [x] [GitHub-Release 1.3.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.3.0) veröffentlicht und [CurseForge-Upload für alle fünf Clients](https://github.com/simonjacknine/inputmonitor/actions/runs/49785791003) bestätigt. [Datei 10353599](https://edge.forgecdn.net/files/10353/599/InputMonitor-1.3.0.zip) stimmt mit der [SHA-256-Prüfsumme des GitHub-Pakets](https://github.com/simonjacknine/inputmonitor/releases/download/v1.3.0/SHA256SUMS.txt) überein.
 
 **Prüfbeispiel** · W bleibt gedrückt und leuchtet weiter. Beim ersten Loslassen von Strg oder Q erscheint mit aktivem Bewegungsfilter genau einmal „STRG + Q · Unterbrechen“. Beim späteren Loslassen von W entsteht kein zusätzlicher Text.
 
-**Abgleich vom 16.12.2026** · 110 automatische Tests bestanden. Mit dem Code aus der ZIP wurden zusätzlich 216 Varianten des Prüfbeispiels in Lua 5.1 simuliert. Sie decken sechs Sprachumgebungen, drei Eingabemodi, Laufschrift und Verlauf sowie alle sechs Reihenfolgen beim Loslassen ab. Gazette-Eintrag 8, Paketinhalt und SHA-256 sind lokal geprüft.
+**Abgleich vom 16.12.2026** · 110 automatische Tests bestanden. Mit dem Code aus der Release-ZIP wurden zusätzlich 216 Varianten des Prüfbeispiels in Lua 5.1 simuliert. Sie decken sechs Sprachumgebungen, drei Eingabemodi, Laufschrift und Verlauf sowie alle sechs Reihenfolgen beim Loslassen ab. Der [Release-Build](https://github.com/simonjacknine/inputmonitor/actions/runs/49785557777) hat Gazette-Eintrag 8 und das Paket validiert. Alle 28 Dateien stimmen mit dem Tag `v1.3.0` überein.
 
 ## 1.4.0 – Profile, automatische Sichtbarkeit und Debugging
 
