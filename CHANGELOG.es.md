@@ -1,5 +1,18 @@
 # InputMonitor – Notas de versión
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Filtra el texto y el historial por dispositivo. Puedes mostrar las teclas de movimiento, los clics de cámara y las direcciones de las palancas solo en el gráfico del dispositivo.
+- Muestra todas las entradas, solo combinaciones o los modificadores pulsados junto con la tecla actual. Se conservan tus ajustes por defecto.
+- Asigna nombres a las teclas y combinaciones. Muestra la tecla, el nombre o ambos. Las entradas distintas con el mismo nombre cuentan sus repeticiones por separado.
+- Prueba en la vista previa un atajo al correr, Mayús con el botón 4 del ratón o Q seguido de E. Los ejemplos no se añaden al historial.
+
+### Changed
+
+- La opción «Mostrar combinaciones» está ahora en «Filtros de entrada». Abre la página con /inputmonitor filters.
+
 ## [1.2.1] - 2026-12-15
 
 ### Added

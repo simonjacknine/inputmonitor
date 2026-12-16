@@ -1,5 +1,18 @@
 # InputMonitor – Änderungen
 
+## [1.3.0] - 2026-12-16
+
+### Added
+
+- Filtere Laufschrift und Verlauf pro Gerät. Bewegungstasten, Kameraklicks und Stickrichtungen kannst du nur auf der Gerätegrafik anzeigen.
+- Wähle alle Eingaben, nur Kombinationen oder gehaltene Modifikatoren mit der aktuellen Taste. Deine bisherigen Einstellungen bleiben der Standard.
+- Gib Tasten und Kombinationen eigene Namen. Zeige die Taste, den Namen oder beides an. Verschiedene Eingaben mit gleichem Namen zählen getrennt.
+- Probiere in der Vorschau ein Kürzel beim Laufen, Umschalt mit Maustaste 4 oder Q gefolgt von E aus. Die Beispiele verändern deinen Verlauf nicht.
+
+### Changed
+
+- Du findest „Tastenkombinationen anzeigen“ jetzt unter „Eingabefilter“. Mit /inputmonitor filters öffnest du die Seite direkt.
+
 ## [1.2.1] - 2026-12-15
 
 ### Added

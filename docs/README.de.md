@@ -22,12 +22,32 @@ Installiere **Input Monitor** über [CurseForge](https://www.curseforge.com/wow/
 
 **So zeigst du nur die Laufschrift an.** Lass unter **Eingabequellen** die **Tastatur** aktiviert. Schalte die **Geräteansicht** aus und **Scrolling Combat Text** ein. Aktiviere **Tastenkombinationen anzeigen** und schließe die Einstellungen. Halte Strg gedrückt und tippe G an. Sobald du G loslässt, erscheint die Kombination. Mit `/inputmonitor place text` verschiebst du die Laufschrift.
 
+## Eingaben filtern und Tastenkürzel benennen
+
+Öffne **Eingabefilter** mit `/inputmonitor filters`. Die Einstellungen gelten für Laufschrift und festen Verlauf. Die Gerätegrafiken heben weiterhin alle aktivierten Eingaben hervor. Im Standardmodus **Alle Eingaben** bleibt deine bisherige Einstellung für Kombinationen erhalten.
+
+1. Wähle bei **Tastatur** die Option **Auswahl ausblenden**. Voreingestellt ist `W A S D`.
+2. Lass **Tastenkombinationen anzeigen** aktiviert. Trage unter **Namen verwalten** die Kombination `STRG+Q` und den Namen `Unterbrechen` ein. Wähle **Taste und Name**.
+3. Probiere in der **Live-Vorschau → Text** die Option **Lauf + Strg+Q** aus. Halte im Spiel W gedrückt und drücke Strg+Q. W leuchtet weiter. Beim ersten Loslassen von Strg oder Q erscheint einmal `STRG + Q · Unterbrechen`. Beim Loslassen von W kommt kein Text dazu.
+
+Unter **Auswahl bearbeiten** trennst du die Eingaben mit Leerzeichen. **Nur Auswahl** lässt ausschließlich diese Eingaben durch. **Nur Geräteansicht** blendet das gesamte Gerät im Text aus. Nimm bei **Nur Auswahl** auch die gewünschten Modifikatoren in die Liste auf.
+
+| Gerät | Vorauswahl | Weitere Beispiele |
+| --- | --- | --- |
+| Tastatur | `W A S D` | `STRG SHIFT ALT SPACE Q E` |
+| Maus | `M1 M2` (Links- und Rechtsklick) | `M3 M4 M5 WHEELUP WHEELDOWN` |
+| Controller | `STICKS` (alle Stickrichtungen) | `PAD1 PAD2 LSTICKUP RSTICKRIGHT` |
+
+**Nur Kombinationen** blendet einzelne Anschläge aus. **Modifikatoren + aktuelle Taste** verbindet jede neue Taste mit gehaltenen Modifikatoren. Hältst du Strg und drückst Q und dann E, erscheinen zwei Kürzel. Beide Modi aktivieren **Tastenkombinationen anzeigen**. Wenn du das Häkchen entfernst, wechselt der Modus zu **Alle Eingaben** und zeigt die Tasten einzeln.
+
+Unter **Namen verwalten** kannst du einzelne Tasten und Kombinationen wie `SHIFT+M4` benennen. Blättere mit den Pfeilen, um Namen zu bearbeiten oder zu löschen. Mit **Neu** legst du einen weiteren Namen an. Ein Name darf bis zu 40 Zeichen lang sein. Bei **Name** bleibt für unbenannte Eingaben die Taste sichtbar. Verschiedene Eingaben mit gleichem Namen zählen getrennt. Änderungen an Filtern oder Namen leeren die aktuelle Laufschrift und den Verlauf.
+
 ## Darstellung anpassen
 
 Öffne die **Live-Vorschau** über die Einstellungen oder mit `/inputmonitor preview`. Ziehe das Fenster neben die Einstellungen und wechsle zwischen Tastatur, Maus, Controller und Text. Die Beispiele verändern deinen Eingabeverlauf nicht. Escape schließt das Fenster.
 
 - **Geräteansicht** bietet pro Gerät eine Größe von 50 bis 200 % und eine eigene Hervorhebungsfarbe. Die Beschriftung aktiver Tasten wechselt für besseren Kontrast automatisch zwischen Schwarz und Weiß. Wähle Vollformat/TKL, 75 %, 65 %, 60 %, WASD oder **Eigene Auswahl**. Unter **Tasten auswählen** gibst du etwa `Q W E R SPACE LCTRL` ein. Die Reihenfolge bestimmt die Anordnung. Tasten außerhalb des Ausschnitts bleiben in der Laufschrift verfügbar. Schriftgröße, Rahmen und abgerundete Ecken gelten für die Tastatur.
-- Unter **Geräteansicht → Maus** wählst du 3, 5, 8, 12 oder 17 Maustasten inklusive Radklick. Beide Scrollrichtungen bleiben sichtbar. Schalte **Zusatzreihen anzeigen** aus, um nur die Tasten auf dem Gehäuse zu zeigen. Im Tastenschema bleiben dann die drei Haupttasten. Ausgeblendete Tasten funktionieren weiterhin in Laufschrift, Kombinationen und Verlauf.
+- Unter **Geräteansicht → Maus** wählst du 3, 5, 8, 12 oder 17 Maustasten inklusive Radklick. Beide Scrollrichtungen bleiben sichtbar. Schalte **Zusatzreihen anzeigen** aus, um nur die Tasten auf dem Gehäuse zu zeigen. Im Tastenschema bleiben dann die drei Haupttasten. Über **Eingabefilter** legst du getrennt fest, welche Maustasten in Laufschrift und Verlauf erscheinen.
 - **Stick- und Triggerbewegung** zeigt die Richtung und Stärke der Stickbewegung mit Punkten und den Triggerweg mit Balken. Die Anzeige hängt von den Achsenwerten des Clients ab. Die normale Tastenbeleuchtung bleibt nutzbar.
 - **Position** bietet ein Raster, magnetisches Einrasten und X/Y-Eingaben. Koordinaten beziehen sich auf die Mitte der Anzeige in UI-Einheiten ab der linken unteren Bildschirmecke. Aktiviere **Gruppieren** für alle gewünschten Anzeigen und platziere eine davon. Das verschiebt die Gruppe gemeinsam. Beim Ausschalten der Gruppierung gilt wieder die gespeicherte Einzelposition. **Position zurücksetzen** löst nur diese Anzeige aus der Gruppe.
 - **Scrolling Combat Text** bietet Schriftart, Größe, Kontur, Geschwindigkeit und 1 bis 9 Textbahnen. Für getrennte Gerätefarben deaktiviere die einheitliche Textfarbe. Wiederholungen innerhalb von 0,65 Sekunden lassen sich zu `W × 4` bündeln. Wenn Kombinationen aktiviert sind, erscheint auch `STRG + Mausrad hoch`, sofern WoW die Mausradbewegung als Kamerazoom meldet.
@@ -45,6 +65,7 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | --- | --- |
 | `/inputmonitor` oder `/inputmonitor options` | Einstellungen außerhalb des Kampfes öffnen. |
 | `/inputmonitor place keyboard` | Außerhalb des Kampfes eine feste Position wählen. Ersetze `keyboard` durch `mouse`, `controller` oder `text`, um eine andere Anzeige zu platzieren. Linksklick speichert, Rechtsklick oder Escape bricht ab. Bei Kampfbeginn bricht die Platzierung automatisch ab. |
+| `/inputmonitor filters` | Eingabefilter und eigene Namen öffnen. |
 | `/inputmonitor preview text` | Vorschau für `keyboard`, `mouse`, `controller` oder `text` öffnen oder schließen. |
 | `/inputmonitor keys W A S D SPACE` | Eigene Tastenauswahl setzen und anzeigen. |
 | `/inputmonitor pos mouse 400 300` | Mittelpunkt der Maus oder ihrer Gruppe auf X 400 und Y 300 setzen. |
@@ -53,7 +74,7 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | `/inputmonitor show` oder `/inputmonitor hide` | Ausgewählte Anzeigen gemeinsam ein- oder ausblenden. |
 | `/inputmonitor alpha 30` | Hintergrundtransparenz für Geräte und Laufschrift einstellen. Der Wert reicht von 0 (deckend) bis 100 (vollständig transparent). |
 | `/inputmonitor cursor bottomright` | Tastatur am Mauszeiger verankern. Im reinen Textmodus gilt der Befehl für die Laufschrift. Zur Auswahl stehen `bottomright`, `bottomleft`, `topright`, `topleft` und `fixed`. |
-| `/inputmonitor reset` | InputMonitor einblenden und Anzeigeeinstellungen sowie Positionen auf die Standardwerte zurücksetzen. |
+| `/inputmonitor reset` | InputMonitor einblenden, eigene Namen löschen und Anzeige, Filter sowie Positionen zurücksetzen. |
 
 ## Häufige Fragen
 

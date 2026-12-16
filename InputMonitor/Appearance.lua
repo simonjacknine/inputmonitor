@@ -49,10 +49,10 @@ option("devices", "analogMotion", tr("Stick and trigger travel", "Stick- und Tri
 selectOption("mouse", "mouseButtonCount", tr("Mouse buttons", "Maustasten", "Boutons de souris", "Botones del ratón"), {
     {"3","3"}, {"5","5"}, {"8","8"}, {"12","12"}, {"17","17"},
 }, "17").tooltip = tr(
-    "Includes wheel click. Scrolling stays visible. Hidden buttons still appear in captions and history.",
-    "Der Radklick zählt mit. Beide Scrollrichtungen bleiben sichtbar. Ausgeblendete Tasten erscheinen weiterhin in Laufschrift und Verlauf.",
-    "Le clic molette est inclus. Le défilement reste visible. Les boutons masqués restent visibles dans le texte et l’historique.",
-    "Incluye el clic de la rueda. El desplazamiento sigue visible. Los botones ocultos siguen apareciendo en el texto y el historial.")
+    "Includes wheel click. Scrolling stays visible. Input filters control which buttons appear in captions and history.",
+    "Der Radklick zählt mit. Beide Scrollrichtungen bleiben sichtbar. Die Eingabefilter bestimmen, welche Tasten in Laufschrift und Verlauf erscheinen.",
+    "Le clic molette est inclus. Le défilement reste visible. Les filtres de saisie déterminent les boutons visibles dans le texte et l’historique.",
+    "Incluye el clic de la rueda. El desplazamiento sigue visible. Los filtros de entrada determinan qué botones aparecen en el texto y el historial.")
 option("mouse", "showMouseExtraRows", tr("Show extra rows", "Zusatzreihen anzeigen", "Afficher les rangées en plus", "Mostrar filas adicionales"), true).tooltip = tr(
     "Show extra buttons in rows below the mouse. In the button diagram, this applies to M4 through M17.",
     "Zeigt Tasten ohne Platz auf dem Gehäuse unter der Maus an. Im Tastenschema betrifft das M4 bis M17.",
@@ -60,6 +60,37 @@ option("mouse", "showMouseExtraRows", tr("Show extra rows", "Zusatzreihen anzeig
     "Muestra debajo del ratón los botones que no caben en la carcasa. En el esquema se aplica a M4 hasta M17.")
 
 local labels = {keyboard=L.showKeyboard, mouse=L.showMouse, controller=L.showController, text=L.scrollingText}
+selectOption("filters", "captionMode", tr("Input mode", "Eingabemodus", "Mode de saisie", "Modo de entrada"), {
+    {"all",tr("All inputs", "Alle Eingaben", "Toutes les entrées", "Todas las entradas")},
+    {"chords",tr("Combinations only", "Nur Kombinationen", "Combinaisons seules", "Solo combinaciones")},
+    {"modifiers",tr("Modifiers + current key", "Modifikatoren + aktuelle Taste", "Modificateurs + touche", "Modificadores + tecla")},
+}).tooltip = tr(
+    "The last two modes enable combinations. In modifier mode each new key uses only held modifiers, such as Ctrl or Shift.",
+    "Die letzten beiden Modi aktivieren Kombinationen. Im Modifikatormodus zählt jede neue Taste nur mit gehaltenen Modifikatoren wie Strg oder Umschalt.",
+    "Les deux derniers modes activent les combinaisons. En mode modificateurs, seules les touches comme Ctrl ou Maj accompagnent la nouvelle touche.",
+    "Los dos últimos modos activan las combinaciones. En el modo de modificadores, solo teclas como Ctrl o Mayús acompañan la tecla actual.")
+local filterChoices = {
+    {"all",tr("All inputs", "Alle Eingaben", "Toutes les entrées", "Todas las entradas")},
+    {"exclude",tr("Hide selection", "Auswahl ausblenden", "Masquer la sélection", "Ocultar selección")},
+    {"include",tr("Only selection", "Nur Auswahl", "Sélection seule", "Solo selección")},
+    {"none",tr("Device only", "Nur Geräteansicht", "Appareil seul", "Solo dispositivo")},
+}
+local examples = {keyboard="W A S D CTRL SPACE", mouse="M1 M2 M4 WHEELUP", controller="STICKS PAD1 PAD2 LSTICKUP"}
+for _, device in ipairs({"keyboard","mouse","controller"}) do
+    local spec = selectOption("filters", device.."Filter", labels[device], filterChoices)
+    if device == "keyboard" then spec.heading = L.filterDevices end
+    spec.device = device
+    spec.hint = L.keyHint.." · "..examples[device]
+    spec.tooltip = tr("Filters text and history only. Default selection", "Filtert nur Laufschrift und Verlauf. Vorauswahl",
+        "Filtre uniquement le texte et l’historique. Sélection initiale", "Solo filtra el texto y el historial. Selección inicial")
+        .." · "..addon.FilterDefaults[device]
+end
+selectOption("filters", "captionLabelMode", tr("Display", "Anzeige", "Affichage", "Visualización"), {
+    {"keys",tr("Key", "Taste", "Touche", "Tecla")},
+    {"name",L.actionName},
+    {"both",tr("Key and name", "Taste und Name", "Touche et nom", "Tecla y nombre")},
+}, "both").heading = L.captionNames
+
 local colors = {keyboard="FFFFE085", mouse="FF8DD9FF", controller="FFBAFFB3"}
 addon.DefaultTextColors = colors
 for _, kind in ipairs({"keyboard","mouse","controller"}) do
