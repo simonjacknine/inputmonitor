@@ -1,5 +1,20 @@
 # InputMonitor – Notes de version
 
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- Utilisez /inputmonitor profiles pour créer ou copier des profils et les attribuer à vos personnages et spécialisations. Vos réglages actuels sont repris dans le profil Default.
+- Choisissez un modèle pour le streaming, le jeu, le débogage, le JcJ ou les raids. Les changements automatiques de profil attendent la fin du combat.
+- Utilisez /inputmonitor visibility pour afficher les appareils actifs, le dernier appareil utilisé ou une manette connectée. La première action après une pause réactive l’affichage.
+- Définissez des règles de visibilité pour les combats, les instances, les champs de bataille, la saisie de texte, les absences et l’inactivité.
+- Ouvrez /inputmonitor debug pour consulter les 10 dernières secondes de saisie. Figez la chronologie pour examiner la durée des appuis, les actions simultanées, les motifs de filtrage et les axes de la manette.
+- Vous pouvez vérifier la manette à chaque image pour détecter les appuis brefs. Au-delà de 40 images par seconde, cette option sollicite davantage le processeur.
+
+### Important
+
+- Le diagnostic fonctionne uniquement quand sa fenêtre est ouverte. Activer un champ de texte efface la chronologie et suspend la capture. Fermer la fenêtre efface les données. La chronologie n’est jamais sauvegardée.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

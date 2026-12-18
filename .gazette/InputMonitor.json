@@ -1,6 +1,6 @@
 {
   "addon": "InputMonitor",
-  "checksum": "dc2ff1b47748b924a4f558df412a0631033b649591f95be0456cfba141b07c85",
+  "checksum": "a5ba301b05299b0f25648b8a98753dc2107ea6ed0486c94735a2d4f52175f8d7",
   "entries": [
     {
       "id": 1,
@@ -782,6 +782,150 @@
         "frFR": "c4a4c600e62c16251787e9dcb904b4189869a8a5141285e61524840dcfeb223b"
       },
       "version": "1.3.0"
+    },
+    {
+      "id": 9,
+      "notes": {
+        "deDE": {
+          "changes": [
+            {
+              "text": "Erstelle oder kopiere mit /inputmonitor profiles Profile und ordne sie Charakteren und Spezialisierungen zu. Deine bisherigen Einstellungen findest du im Profil Default.",
+              "type": "new"
+            },
+            {
+              "text": "Nutze eine Vorlage für Streaming, Gaming, Debugging, PvP oder Raids. Automatische Profilwechsel erfolgen nach Kampfende.",
+              "type": "new"
+            },
+            {
+              "text": "Zeige mit /inputmonitor visibility aktive Geräte, das zuletzt genutzte Gerät oder einen verbundenen Controller an. Nach einer Pause weckt die erste Eingabe die Anzeige.",
+              "type": "new"
+            },
+            {
+              "text": "Lege Regeln für Kampf, Instanzen, Schlachtfelder, Texteingabe, AFK und Inaktivität fest.",
+              "type": "new"
+            },
+            {
+              "text": "Öffne mit /inputmonitor debug die letzten 10 Sekunden deiner Eingaben. Friere die Zeitleiste ein, um Haltedauer, Überschneidungen, Filtergründe und Controller-Achsen zu prüfen.",
+              "type": "new"
+            },
+            {
+              "text": "Frage den Controller optional pro Bild ab, um kürzere Tastendrücke zu erfassen. Über 40 FPS benötigt das mehr CPU-Zeit.",
+              "type": "new"
+            },
+            {
+              "text": "Die Diagnose läuft nur bei geöffnetem Fenster. Bei Textfokus wird die Zeitleiste gelöscht und die Aufzeichnung pausiert. Das Schließen des Fensters löscht alle Diagnosedaten. Die Zeitleiste wird nie gespeichert.",
+              "type": "important"
+            }
+          ],
+          "date": "2026-12-18"
+        },
+        "enUS": {
+          "changes": [
+            {
+              "text": "Open /inputmonitor profiles to create or copy profiles and assign them to characters and specializations. Your existing settings become the Default profile.",
+              "type": "new"
+            },
+            {
+              "text": "Start with a template for streaming, gaming, debugging, PvP or raids. Automatic profile switches wait until combat ends.",
+              "type": "new"
+            },
+            {
+              "text": "Use /inputmonitor visibility to show a device when you use it, follow the last device used or show a connected controller. The first input after a pause wakes the display.",
+              "type": "new"
+            },
+            {
+              "text": "Set visibility rules for combat, instances, battlegrounds, text entry, AFK and inactivity.",
+              "type": "new"
+            },
+            {
+              "text": "Open /inputmonitor debug to inspect the last 10 seconds of input. Freeze the timeline to check hold times, overlaps, filter reasons and controller axes.",
+              "type": "new"
+            },
+            {
+              "text": "Optionally check the controller every frame to catch shorter presses. This uses more CPU time above 40 FPS.",
+              "type": "new"
+            },
+            {
+              "text": "Diagnostics run only while the window is open. Focusing a text field clears the timeline and pauses recording. Closing the window clears the data. The timeline is never saved.",
+              "type": "important"
+            }
+          ],
+          "date": "2026-12-18"
+        },
+        "esES": {
+          "changes": [
+            {
+              "text": "Usa /inputmonitor profiles para crear o copiar perfiles y asignarlos a personajes y especializaciones. El perfil Default conserva tus ajustes actuales.",
+              "type": "new"
+            },
+            {
+              "text": "Elige una plantilla para streaming, juego, depuración, JcJ o bandas. Los cambios automáticos de perfil se aplazan hasta el final del combate.",
+              "type": "new"
+            },
+            {
+              "text": "Usa /inputmonitor visibility para mostrar los dispositivos activos, el último que usaste o un mando conectado. La primera entrada tras una pausa reactiva la pantalla.",
+              "type": "new"
+            },
+            {
+              "text": "Establece reglas de visibilidad para el combate, las instancias, los campos de batalla, la entrada de texto, la ausencia y la inactividad.",
+              "type": "new"
+            },
+            {
+              "text": "Abre /inputmonitor debug para consultar los últimos 10 segundos de entradas. Congela la cronología para revisar la duración de las pulsaciones, las acciones simultáneas, los motivos de filtrado y los ejes del mando.",
+              "type": "new"
+            },
+            {
+              "text": "Puedes comprobar el mando en cada fotograma para detectar pulsaciones breves. Por encima de 40 FPS, esta opción consume más CPU.",
+              "type": "new"
+            },
+            {
+              "text": "El diagnóstico solo funciona con la ventana abierta. Al activar un campo de texto, se borra la cronología y se pausa la captura. Cerrar la ventana borra los datos. La cronología nunca se guarda.",
+              "type": "important"
+            }
+          ],
+          "date": "2026-12-18"
+        },
+        "frFR": {
+          "changes": [
+            {
+              "text": "Utilisez /inputmonitor profiles pour créer ou copier des profils et les attribuer à vos personnages et spécialisations. Vos réglages actuels sont repris dans le profil Default.",
+              "type": "new"
+            },
+            {
+              "text": "Choisissez un modèle pour le streaming, le jeu, le débogage, le JcJ ou les raids. Les changements automatiques de profil attendent la fin du combat.",
+              "type": "new"
+            },
+            {
+              "text": "Utilisez /inputmonitor visibility pour afficher les appareils actifs, le dernier appareil utilisé ou une manette connectée. La première action après une pause réactive l’affichage.",
+              "type": "new"
+            },
+            {
+              "text": "Définissez des règles de visibilité pour les combats, les instances, les champs de bataille, la saisie de texte, les absences et l’inactivité.",
+              "type": "new"
+            },
+            {
+              "text": "Ouvrez /inputmonitor debug pour consulter les 10 dernières secondes de saisie. Figez la chronologie pour examiner la durée des appuis, les actions simultanées, les motifs de filtrage et les axes de la manette.",
+              "type": "new"
+            },
+            {
+              "text": "Vous pouvez vérifier la manette à chaque image pour détecter les appuis brefs. Au-delà de 40 images par seconde, cette option sollicite davantage le processeur.",
+              "type": "new"
+            },
+            {
+              "text": "Le diagnostic fonctionne uniquement quand sa fenêtre est ouverte. Activer un champ de texte efface la chronologie et suspend la capture. Fermer la fenêtre efface les données. La chronologie n’est jamais sauvegardée.",
+              "type": "important"
+            }
+          ],
+          "date": "2026-12-18"
+        }
+      },
+      "sha256": {
+        "deDE": "7eb261e0cb3a7e1ed75dd33a87829f5b848fae7aef8ffd2d48511fd8d755db91",
+        "enUS": "1a2b4d61ea4427c50ae429508fffe7ced8756e016e19f24386e94a9667105450",
+        "esES": "93822b7dfc9d2c3691427c00f37abc576ed36e464058569de015ffc172e63bbd",
+        "frFR": "9988f76a76c3f26377341d45bd12615e8eb935af31dee574481233e561579e81"
+      },
+      "version": "1.4.0"
     }
   ],
   "fallback": "enUS",

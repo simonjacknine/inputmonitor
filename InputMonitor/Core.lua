@@ -62,6 +62,7 @@ local diagramOptions = { keyboard = "showKeyboardDiagram", mouse = "showMouseDia
 local filterOptions = { keyboard = "keyboardFilter", mouse = "mouseFilter", controller = "controllerFilter" }
 local anchorOptions = { keyboard = "keyboardAnchor", mouse = "mouseAnchor", controller = "controllerAnchor", text = "scrollAnchor" }
 local captions, heldInputs, filterCategory
+local profiles, profileCategory, visibility, visibilityCategory, diagnostics
 local activeTexts, freeTexts = {}, {}
 local db, overlay, scrollLayer, category, board, positions
 local displayFrames = {}
@@ -77,7 +78,7 @@ inputFrame:RegisterEvent("ADDON_LOADED")
 
 local function usesDevice(device)
     return not db.hidden and db[deviceOptions[device]]
-        and ((db.showScrollingText and db[filterOptions[device]] ~= "none")
+        and (diagnostics.open or (db.showScrollingText and db[filterOptions[device]] ~= "none")
             or (db.showDeviceOverlay and db[diagramOptions[device]]))
 end
 
@@ -239,6 +240,7 @@ local function clearUnusedInputs()
     for device, inputs in pairs(trackedInputs) do
         if not usesDevice(device) then
             clearInputs(inputs)
+            visibility:Forget(device)
             board:Clear(device)
         end
     end
@@ -259,6 +261,7 @@ end
 local wasFocused = false
 local function checkKeyboardFocus()
     local focused = GetCurrentKeyBoardFocus() ~= nil
+    if diagnostics.open then diagnostics:Focus(focused) end
     if focused and not wasFocused then
         clearInputs(keyboard)
         board:Clear("keyboard")
@@ -269,7 +272,18 @@ local function checkKeyboardFocus()
     return focused
 end
 
+local function checkVisibility(now, focused, pressed)
+    if visibility:Update(now, focused, pressed) then updateOverlayLayout() end
+end
+
 local function releaseInput(device, id)
+    if diagnostics.open then
+        local input = heldInputs[device][id]
+        local suppressed = input and not input.combined and not captions:AllowSingle(input)
+        diagnostics:Release(device, id, suppressed and "mode" or nil)
+    end
+    visibility:Released(device)
+    if visibility.dynamic then checkVisibility(GetTime(), wasFocused) end
     board:Release(device, id)
     captions:Release(device, id)
 end
@@ -297,9 +311,16 @@ end
 
 local function displayInput(device, id, label, momentary)
     if not overlay:IsVisible() then return end
-    if db.showDeviceOverlay and db[diagramOptions[device]] then board:Press(device, id, momentary) end
-    if not db.showScrollingText then return end
-    captions:Press(device, id, label, momentary)
+    if visibility.dynamic then checkVisibility(GetTime(), wasFocused, device) end
+    local reason
+    if not visibility.allowed then
+        reason = "hidden"
+    else
+        if db.showDeviceOverlay and db[diagramOptions[device]] then board:Press(device, id, momentary) end
+        if db.showScrollingText then reason = captions:Press(device, id, label, momentary)
+        else reason = "textOff" end
+    end
+    if diagnostics.open then diagnostics:Press(device, id, reason, momentary) end
 end
 
 local function controllerAppearance()
@@ -377,6 +398,8 @@ end
 
 local function clearController()
     clearInputs(controller)
+    visibility:Forget("controller")
+    if diagnostics.open then diagnostics:Forget("controller") end
     board:Clear("controller")
     clearHeldInputs("controller")
     lastPadID, lastPadName, lastPadLabels = nil, nil, nil
@@ -387,6 +410,7 @@ local function sampleController()
     local padID = C_GamePad and C_GamePad.GetActiveDeviceID and C_GamePad.GetActiveDeviceID()
     local pad = type(padID) == "number" and padID > 0 and C_GamePad.GetDeviceMappedState
         and C_GamePad.GetDeviceMappedState(padID)
+    visibility:Connected(pad)
     if pad then
         if padID ~= lastPadID or pad.name ~= lastPadName or pad.labelStyle ~= lastPadLabels then
             clearController()
@@ -397,6 +421,7 @@ local function sampleController()
             detectedStyle = playstation and "playstation" or "xbox"
             applyControllerStyle()
         end
+        if diagnostics.open then diagnostics:ReadPad(padID, pad) end
         for i = 1, pad.buttons and (pad.buttonCount or 0) or 0 do
             if pad.buttons[i] then
                 local binding = C_GamePad.ButtonIndexToBinding and C_GamePad.ButtonIndexToBinding(i - 1)
@@ -415,7 +440,7 @@ local function sampleController()
                 sampleStickAxis(side, stick.y or 0, "StickUp", "StickDown", L.up, L.down)
             end
         end
-        if db.analogMotion and db.showDeviceOverlay and db.showControllerDiagram then
+        if db.analogMotion and db.showDeviceOverlay and db.showControllerDiagram and visibility.allowed then
             board:Stick("L", left and left.x, left and left.y)
             board:Stick("R", right and right.x, right and right.y)
             local lt, rt
@@ -523,10 +548,16 @@ end
 
 updateOverlayLayout = function()
     overlay:SetShown(hasOutput() or positions:IsEditing())
+    if not visibility.allowed then
+        clearHeldInputs()
+        for i = #activeTexts, 1, -1 do releaseText(i) end
+    end
     for device, key in pairs(deviceOptions) do
         local frame = displayFrames[device]
         local editing = positions:IsEditing(device)
-        local visible = db.showDeviceOverlay and db[key] and db[diagramOptions[device]] or editing
+        local visible = editing or (visibility.allowed and visibility.visible[device]
+            and db.showDeviceOverlay and db[key] and db[diagramOptions[device]])
+        if not visibility.allowed then board:Clear(device) end
         frame:SetSize(board:GetSize(device))
         board:SetVisible(device, visible)
         -- The keyboard frame drives input updates even while its diagram is hidden.
@@ -535,7 +566,7 @@ updateOverlayLayout = function()
         positions:SetVisible(device, rendered)
     end
     local editingText = positions:IsEditing("text")
-    local textVisible = not db.hidden and (db.showScrollingText or editingText)
+    local textVisible = not db.hidden and (db.showScrollingText and visibility.allowed or editingText)
     scrollLayer:SetShown(textVisible)
     positions:SetVisible("text", textVisible)
     positions:Layout()
@@ -595,6 +626,8 @@ local function setDeviceEnabled(device, enabled)
     db[deviceOptions[device]] = enabled
     if not enabled then
         clearHeldInputs(device)
+        visibility:Forget(device)
+        if diagnostics.open then diagnostics:Forget(device) end
         clearInputs(trackedInputs[device])
         board:Clear(device)
         removeDeviceTexts(device)
@@ -619,6 +652,7 @@ end
 local function setEnabled(enabled)
     db.hidden = not enabled
     if not enabled then
+        diagnostics:Close()
         positions:StopEditing()
         addon.CloseDisplayTools()
     end
@@ -631,6 +665,18 @@ local function createDisplayFrame(name, level)
     frame:SetFrameStrata("TOOLTIP")
     frame:SetFrameLevel(level)
     return frame
+end
+
+local function clearLiveInputs()
+    positions:StopEditing()
+    for device, inputs in pairs(trackedInputs) do
+        clearInputs(inputs)
+        visibility:Forget(device)
+        board:Clear(device)
+    end
+    lastPadID, lastPadName, lastPadLabels = nil, nil, nil
+    clearHeldInputs()
+    for i = #activeTexts, 1, -1 do releaseText(i) end
 end
 
 local function createOverlay()
@@ -656,17 +702,7 @@ local function createOverlay()
     positions = addon.CreatePositions(displayFrames, db, board, scrollLayout, updateOverlayLayout, function(kind)
         settings[anchorOptions[kind]]:SetValue("fixed")
     end, displayWheel)
-    overlay:SetScript("OnHide", function()
-        positions:StopEditing()
-        clearInputs(keyboard)
-        clearInputs(mouse)
-        clearInputs(controller)
-        board:Clear("keyboard")
-        board:Clear("mouse")
-        board:Clear("controller")
-        clearHeldInputs()
-        for i = #activeTexts, 1, -1 do releaseText(i) end
-    end)
+    overlay:SetScript("OnHide", clearLiveInputs)
     local menuVisible = false
     local function refreshMenuLayers()
         local showingMenu = (SettingsPanel and SettingsPanel:IsVisible())
@@ -702,7 +738,11 @@ local function createOverlay()
         if elapsed >= SAMPLE_INTERVAL then
             elapsed = elapsed % SAMPLE_INTERVAL
             sampleInput(now, focused)
+        elseif (db.controllerEveryFrame or (diagnostics.open and not diagnostics.frozen and not focused))
+            and usesDevice("controller") then
+            sampleController()
         end
+        checkVisibility(now, focused)
         if next(heldInputs.keyboard) or next(heldInputs.mouse) or next(heldInputs.controller) then
             updateHeld(now, focused)
         end
@@ -727,7 +767,7 @@ local function createOptionsPage(parent, title, resetPage)
     end
     local layout = CreateVerticalLayout()
     local pageSettings = {}
-    optionPages[pageCategory] = { layout = layout, settings = pageSettings }
+    optionPages[pageCategory] = { layout = layout, settings = pageSettings, page = page }
     page.Header.DefaultsButton.Text:SetText(SETTINGS_DEFAULTS)
     page.Header.DefaultsButton:SetScript("OnClick", function()
         if InCombatLockdown() then return end
@@ -897,6 +937,9 @@ local function changeDisplayOption(spec, value)
             clearUnusedInputs()
             updateOverlayLayout()
         end
+    elseif spec.page == "visibility" then
+        visibility:Configure()
+        updateOverlayLayout()
     elseif spec.page == "mouse" then
         board:Style("mouse")
         updateOverlayLayout()
@@ -916,6 +959,9 @@ local function addDisplayControls(page, parent, layout)
         if spec.low then
             local function format(value)
                 if key:find("Scale") or key == "scrollSpeed" then return formatPercent(value) end
+                if key == "activityDelay" or key == "idleSeconds" then
+                    return value == 0 and OFF or addon.FormatSeconds(value)
+                end
                 if key:find("FontSize") then return value == 0 and L.auto or tostring(math.max(6, value)) end
                 return tostring(value)
             end
@@ -1102,7 +1148,81 @@ local function registerOptions()
     addPositionOptions("text", "scrollAnchor", L.scrollingText, addon.ScrollPositionOrder, L.scrollPositionTip)
     positionLayout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.position))
     addDisplayControls("position", positionCategory, positionLayout)
+    local profileLayout
+    profileCategory, profileLayout = createOptionsPage(category, L.profiles, function()
+        settings.profileSpec:SetValue("*")
+        settings.profileCharacter:SetValue("*")
+        settings.profileCurrent:SetValue("Default")
+    end)
+    addon.AddProfileOptions(profiles, profileCategory, profileLayout, registerSetting)
+    local visibilityLayout
+    visibilityCategory, visibilityLayout = createOptionsPage(category, L.visibility)
+    addDisplayControls("visibility", visibilityCategory, visibilityLayout)
+    layout:AddInitializer(CreateSettingsButtonInitializer("InputMonitor", L.diagnostics,
+        function() diagnostics:Toggle() end, L.diagnosticHint, false))
     Settings.RegisterAddOnCategory(category)
+end
+
+local function initializeSettings()
+    addon.InitDisplayOptions(db)
+    visibility = addon.CreateVisibility(db, trackedInputs)
+    visibility:Configure()
+    addon.InitCaptions(db)
+    db.transparency = math.max(0, math.min(100, tonumber(db.transparency) or DEFAULT_TRANSPARENCY))
+    db.scrollBackgroundTransparency = math.max(0, math.min(100,
+        tonumber(db.scrollBackgroundTransparency) or db.transparency))
+    db.useCustomScrollColor = db.useCustomScrollColor == true
+    db.scrollTextColor = normalizeColor(db.scrollTextColor, DEFAULT_SCROLL_TEXT_COLOR)
+    db.scrollBackgroundColor = normalizeColor(db.scrollBackgroundColor, DEFAULT_SCROLL_BACKGROUND_COLOR)
+    db.direction = directions[db.direction] and db.direction or DEFAULT_DIRECTION
+    db.fadeDuration = math.max(MIN_FADE, math.min(MAX_FADE, tonumber(db.fadeDuration) or DEFAULT_FADE))
+    if type(db.showDeviceOverlay) ~= "boolean" then db.showDeviceOverlay = db.display ~= "text" end
+    if type(db.showScrollingText) ~= "boolean" then db.showScrollingText = db.display ~= "devices" end
+    db.display = nil
+    db.keyboardLayout = layouts[db.keyboardLayout] and db.keyboardLayout or "auto"
+    db.keyboardTKL = db.keyboardTKL == true
+    db.keyboardTheme = addon.KeyboardThemes[db.keyboardTheme] and db.keyboardTheme or "midnight"
+    db.mouseSkin = addon.MouseSkins[db.mouseSkin] and db.mouseSkin or "diagram"
+    db.controllerStyle = styles[db.controllerStyle] and db.controllerStyle or "auto"
+    db.controllerGraphic = graphics[db.controllerGraphic] and db.controllerGraphic or "auto"
+    for _, key in pairs(effectOptions) do
+        if not addon.DeviceEffects[db[key]] then db[key] = "classic" end
+    end
+    if not addon.DeviceEffects[db.controllerEffect] then db.controllerEffect = "classic" end
+    if not addon.DeviceEffects[db.playstationEffect] then db.playstationEffect = db.controllerEffect end
+    db.showKeyboard = db.showKeyboard ~= false
+    db.showMouse = db.showMouse ~= false
+    db.showController = db.showController ~= false
+    for _, key in pairs(diagramOptions) do db[key] = db[key] ~= false end
+    db.combinations = db.combinations ~= false
+    if not db.combinations then db.captionMode = "all" end
+end
+
+local function leaveProfile()
+    addon.CloseDisplayTools()
+    diagnostics:Close()
+    clearLiveInputs()
+end
+
+local function loadProfile()
+    initializeSettings()
+    refreshScrollStyle()
+    scrollLayout:Configure(db, directions[db.direction])
+    captions:RefreshFilters()
+    board:Select("keyboard", db.keyboardLayout == "auto" and addon.DefaultKeyboard or db.keyboardLayout)
+    board:Select("mouse", db.mouseSkin)
+    board:SetKeyboardTheme(db.keyboardTheme)
+    board:SetTenkeyless(db.keyboardTKL)
+    applyControllerStyle()
+    board:Configure(db)
+    for device, key in pairs(effectOptions) do board:SetEffect(device,db[key]) end
+    board:SetEffect("controller",db[padEffectOptions[board.controllerStyle]])
+    positions:LoadProfile()
+    refreshBackground()
+    setEnabled(not db.hidden)
+    for _, options in pairs(optionPages) do
+        if options.page:IsVisible() then options.page:RepairDisplay(options.layout) end
+    end
 end
 
 inputFrame:SetScript("OnKeyDown", function(_, key)
@@ -1124,36 +1244,13 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
             or type(NextHelperDB) == "table" and NextHelperDB or {}
         NextHelperDB = nil
         db = InputMonitorDB
-        addon.InitDisplayOptions(db)
-        addon.InitCaptions(db)
-        db.transparency = math.max(0, math.min(100, tonumber(db.transparency) or DEFAULT_TRANSPARENCY))
-        db.scrollBackgroundTransparency = math.max(0, math.min(100,
-            tonumber(db.scrollBackgroundTransparency) or db.transparency))
-        db.useCustomScrollColor = db.useCustomScrollColor == true
-        db.scrollTextColor = normalizeColor(db.scrollTextColor, DEFAULT_SCROLL_TEXT_COLOR)
-        db.scrollBackgroundColor = normalizeColor(db.scrollBackgroundColor, DEFAULT_SCROLL_BACKGROUND_COLOR)
-        db.direction = directions[db.direction] and db.direction or DEFAULT_DIRECTION
-        db.fadeDuration = math.max(MIN_FADE, math.min(MAX_FADE, tonumber(db.fadeDuration) or DEFAULT_FADE))
-        if type(db.showDeviceOverlay) ~= "boolean" then db.showDeviceOverlay = db.display ~= "text" end
-        if type(db.showScrollingText) ~= "boolean" then db.showScrollingText = db.display ~= "devices" end
-        db.display = nil
-        db.keyboardLayout = layouts[db.keyboardLayout] and db.keyboardLayout or "auto"
-        db.keyboardTKL = db.keyboardTKL == true
-        db.keyboardTheme = addon.KeyboardThemes[db.keyboardTheme] and db.keyboardTheme or "midnight"
-        db.mouseSkin = addon.MouseSkins[db.mouseSkin] and db.mouseSkin or "diagram"
-        db.controllerStyle = styles[db.controllerStyle] and db.controllerStyle or "auto"
-        db.controllerGraphic = graphics[db.controllerGraphic] and db.controllerGraphic or "auto"
-        for _, key in pairs(effectOptions) do
-            if not addon.DeviceEffects[db[key]] then db[key] = "classic" end
-        end
-        if not addon.DeviceEffects[db.controllerEffect] then db.controllerEffect = "classic" end
-        if not addon.DeviceEffects[db.playstationEffect] then db.playstationEffect = db.controllerEffect end
-        db.showKeyboard = db.showKeyboard ~= false
-        db.showMouse = db.showMouse ~= false
-        db.showController = db.showController ~= false
-        for _, key in pairs(diagramOptions) do db[key] = db[key] ~= false end
-        db.combinations = db.combinations ~= false
-        if not db.combinations then db.captionMode = "all" end
+        diagnostics = addon.CreateDiagnostics(db, function()
+            updateInputListeners()
+            clearUnusedInputs()
+            updateOverlayLayout()
+        end)
+        profiles = addon.CreateProfiles(db, leaveProfile, loadProfile)
+        initializeSettings()
         refreshScrollStyle()
         createOverlay()
         registerOptions()
@@ -1190,6 +1287,12 @@ SlashCmdList.INPUTMONITOR = function(message)
     local command, argument = (message or ""):lower():match("^%s*(%S*)%s*(.-)%s*$")
     if command == "" or command == "options" then
         if not InCombatLockdown() then Settings.OpenToCategory(category:GetID()) end
+    elseif command == "profiles" then
+        if not InCombatLockdown() then Settings.OpenToCategory(profileCategory:GetID()) end
+    elseif command == "visibility" then
+        if not InCombatLockdown() then Settings.OpenToCategory(visibilityCategory:GetID()) end
+    elseif command == "debug" then
+        diagnostics:Toggle()
     elseif command == "filters" then
         if not InCombatLockdown() then Settings.OpenToCategory(filterCategory:GetID()) end
     elseif command == "preview" then
@@ -1255,6 +1358,6 @@ SlashCmdList.INPUTMONITOR = function(message)
             print("|cffffd100InputMonitor|r  /inputmonitor cursor fixed · bottomright · bottomleft · topright · topleft")
         end
     else
-        print("|cffffd100InputMonitor|r  /inputmonitor · filters · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
+        print("|cffffd100InputMonitor|r  /inputmonitor · profiles · visibility · debug · filters · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
     end
 end

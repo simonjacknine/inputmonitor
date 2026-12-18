@@ -4,6 +4,7 @@ local column = ({deDE=2, frFR=3, esES=4, esMX=4})[GetLocale()] or 1
 local function tr(en, de, fr, es)
     return ( {en, de, fr, es} )[column]
 end
+addon.Translate = tr
 
 L.preview = tr("Live preview", "Live-Vorschau", "Aperçu en direct", "Vista previa")
 L.previewText = tr("Text", "Text", "Texte", "Texto")
@@ -45,6 +46,12 @@ option("devices", "keyFontSize", tr("Key labels", "Schriftgröße der Tasten", "
 option("devices", "keyBorder", tr("Key border", "Rahmenbreite", "Bordure des touches", "Borde de teclas"), 0, 0, 3)
 option("devices", "roundedKeys", tr("Rounded keys", "Abgerundete Tasten", "Touches arrondies", "Teclas redondeadas"), false)
 option("devices", "analogMotion", tr("Stick and trigger travel", "Stick- und Triggerbewegung", "Course des sticks et gâchettes", "Recorrido de palancas y gatillos"), false)
+option("devices", "controllerEveryFrame", tr("Check gamepad every frame", "Controller pro Bild abfragen",
+    "Manette à chaque image", "Mando en cada fotograma"), false).tooltip = tr(
+    "Helps detect brief presses at high frame rates. Uses more CPU above 40 FPS.",
+    "Erfasst kurze Eingaben bei hohen Bildraten besser. Benötigt über 40 FPS mehr CPU-Zeit.",
+    "Détecte mieux les appuis brefs à fréquence élevée. Utilise plus de CPU au-delà de 40 images/s.",
+    "Detecta mejor las pulsaciones breves. Usa más CPU por encima de 40 FPS.")
 
 selectOption("mouse", "mouseButtonCount", tr("Mouse buttons", "Maustasten", "Boutons de souris", "Botones del ratón"), {
     {"3","3"}, {"5","5"}, {"8","8"}, {"12","12"}, {"17","17"},
@@ -122,6 +129,36 @@ option("position", "groupGap", tr("Group spacing", "Gruppenabstand", "Espacement
 for _, kind in ipairs({"keyboard","mouse","controller","text"}) do
     option("position", kind.."Grouped", tr("Group", "Gruppieren", "Grouper", "Agrupar").." · "..labels[kind], false)
 end
+
+L.visibility = tr("Visibility","Sichtbarkeit","Visibilité","Visibilidad")
+local deviceRules = {
+    {"always",tr("Always","Immer","Toujours","Siempre")},
+    {"active",tr("During activity","Bei Aktivität","En activité","Con actividad")},
+    {"last",tr("Last used device","Zuletzt genutztes Gerät","Dernier appareil utilisé","Último dispositivo usado")},
+}
+for _, device in ipairs({"keyboard","mouse","controller"}) do
+    if device == "controller" then
+        deviceRules[4] = {"connected",tr("When connected","Bei Verbindung","Si connecté","Al conectar")}
+    end
+    local setting = selectOption("visibility",device.."Visibility",labels[device],deviceRules)
+    if device == "keyboard" then setting.heading = L.deviceOverlay end
+    setting.tooltip = tr("Activity and last device affect diagrams only. The timer starts on release.",
+        "Aktivität und Gerätewechsel steuern nur die Grafik. Die Frist beginnt beim Loslassen.",
+        "L’activité et le dernier appareil concernent les schémas. Le délai commence au relâchement.",
+        "La actividad y el último dispositivo afectan al gráfico. El tiempo empieza al soltar.")
+end
+option("visibility","activityDelay",tr("Hide after release","Nach Loslassen ausblenden","Masquer après relâchement","Ocultar tras soltar"),5,1,60)
+local contextRules = {
+    {"any",tr("Any time","Immer","Toujours","Siempre")},
+    {"only",tr("Only during","Nur währenddessen","Seulement pendant","Solo durante")},
+    {"hide",tr("Hide during","Währenddessen ausblenden","Masquer pendant","Ocultar durante")},
+}
+selectOption("visibility","combatRule",tr("Combat","Kampf","Combat","Combate"),contextRules).heading = L.outputsSection
+selectOption("visibility","instanceRule",tr("Instance","Instanz","Instance","Instancia"),contextRules)
+selectOption("visibility","battlegroundRule",tr("Battleground","Schlachtfeld","Champ de bataille","Campo de batalla"),contextRules)
+selectOption("visibility","chatRule",tr("Chat or text field","Chat oder Textfeld","Discussion ou saisie","Chat o campo de texto"),contextRules)
+selectOption("visibility","afkRule","AFK",contextRules)
+option("visibility","idleSeconds",tr("Hide when idle","Bei Inaktivität ausblenden","Masquer si inactif","Ocultar por inactividad"),0,0,300)
 
 function addon.DisplayValue(spec, value)
     if spec.low then

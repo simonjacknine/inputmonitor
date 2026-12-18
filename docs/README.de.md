@@ -53,6 +53,18 @@ Unter **Namen verwalten** kannst du einzelne Tasten und Kombinationen wie `SHIFT
 - **Scrolling Combat Text** bietet Schriftart, Größe, Kontur, Geschwindigkeit und 1 bis 9 Textbahnen. Für getrennte Gerätefarben deaktiviere die einheitliche Textfarbe. Wiederholungen innerhalb von 0,65 Sekunden lassen sich zu `W × 4` bündeln. Wenn Kombinationen aktiviert sind, erscheint auch `STRG + Mausrad hoch`, sofern WoW die Mausradbewegung als Kamerazoom meldet.
 - **Fester Verlauf** ersetzt die Bewegung durch 1 bis 16 Zeilen mit optionaler Uhrzeit. Der Verlauf wird beim Moduswechsel oder Ausblenden geleert und nicht gespeichert. Bei Chatfokus entfernt InputMonitor die Tastatureinträge.
 
+## Profile, Sichtbarkeit und Diagnose
+
+Öffne `/inputmonitor profiles`. Deine bisherigen Einstellungen findest du im Profil **Default**. **Neues Profil** startet mit den Standardwerten. **Aktives Profil kopieren** übernimmt auch Positionen, Filter und Tastennamen. Die Vorlagen **Streaming**, **Gaming**, **Debugging**, **PvP kompakt** und **Raid kompakt** erstellen jeweils ein eigenes Profil. Gib dafür einen freien Namen ein.
+
+**Aktives Profil** wechselt die Auswahl auf der genauesten verwendeten Ebene. Die aktuelle Spezialisierung hat Vorrang vor dem Charakter, danach gilt das Accountprofil. Mit **Übernehmen** entfernst du eine Zuordnung. Ohne Spezialisierungs-ID kann der Client die aktive Talentgruppe verwenden, sofern er sie meldet. Automatische Wechsel im Kampf erfolgen nach Kampfende. Beim Profilwechsel werden laufende Eingaben und Texte geleert.
+
+Unter `/inputmonitor visibility` zeigt **Bei Aktivität** das verwendete Gerät an. Wähle **Zuletzt genutztes Gerät** für mehrere Geräte, um automatisch zwischen deren Grafiken zu wechseln. Die Verzögerung von 1 bis 60 Sekunden beginnt beim Loslassen. Den Controller kannst du auch bei bestehender Verbindung anzeigen. Diese Optionen betreffen nur die Grafiken. Die Regeln für Kampf, Instanz, Schlachtfeld, Chat, AFK und Inaktivität gelten für beide Anzeigen. Alle gewählten Bedingungen müssen gleichzeitig erfüllt sein. Bei 0 Sekunden ist die Inaktivitätsregel aus. Nach einer Pause weckt bereits die erste Eingabe die Anzeigen.
+
+Öffne bei aktiviertem InputMonitor außerhalb des Kampfes `/inputmonitor debug`. Die **Eingabediagnose** zeigt die letzten 10 Sekunden mit bis zu 256 Ereignissen. Sie nennt aktive Quellen, erkannte Controller, Achsenwerte, Drücken, Loslassen, Haltedauer, Überschneidungen und Filtergründe. Mit **Einfrieren** kannst du in Ruhe blättern. Bei Textfokus wird die Zeitleiste gelöscht und die Aufzeichnung pausiert. Schließen, Profilwechsel und Kampfbeginn löschen die Daten ebenfalls. Der Verlauf bleibt im Arbeitsspeicher. Vorschauereignisse sind ausgeschlossen. Auch mit der Vorlage **Debugging** beginnt die Aufzeichnung erst beim Öffnen des Fensters.
+
+Bei laufender Diagnose wird der Controller einmal pro Bild abgefragt. Für den normalen Betrieb kannst du in der Geräteansicht **Controller pro Bild abfragen** aktivieren. Bei mehr als 40 FPS lassen sich damit kürzere Eingaben erfassen. Das benötigt zusätzliche CPU-Zeit. Tastendrücke, die vollständig zwischen zwei Bildern liegen, können weiterhin fehlen.
+
 ## Versionshinweise in Addon Gazette
 
 Auf WoW Forever kannst du [Addon Gazette](https://github.com/simonjacknine/addongazette) zusätzlich zu InputMonitor installieren, um Versionshinweise im Spiel zu lesen. Öffne mit `/gazette` den Katalog und wähle den Stern neben **InputMonitor**, um die **Daily News** zu abonnieren.
@@ -66,6 +78,9 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | `/inputmonitor` oder `/inputmonitor options` | Einstellungen außerhalb des Kampfes öffnen. |
 | `/inputmonitor place keyboard` | Außerhalb des Kampfes eine feste Position wählen. Ersetze `keyboard` durch `mouse`, `controller` oder `text`, um eine andere Anzeige zu platzieren. Linksklick speichert, Rechtsklick oder Escape bricht ab. Bei Kampfbeginn bricht die Platzierung automatisch ab. |
 | `/inputmonitor filters` | Eingabefilter und eigene Namen öffnen. |
+| `/inputmonitor profiles` | Profile, Vorlagen und Zuordnungen verwalten. |
+| `/inputmonitor visibility` | Automatische Sichtbarkeit einstellen. |
+| `/inputmonitor debug` | Temporäre Eingabediagnose öffnen oder schließen. |
 | `/inputmonitor preview text` | Vorschau für `keyboard`, `mouse`, `controller` oder `text` öffnen oder schließen. |
 | `/inputmonitor keys W A S D SPACE` | Eigene Tastenauswahl setzen und anzeigen. |
 | `/inputmonitor pos mouse 400 300` | Mittelpunkt der Maus oder ihrer Gruppe auf X 400 und Y 300 setzen. |
@@ -74,7 +89,7 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | `/inputmonitor show` oder `/inputmonitor hide` | Ausgewählte Anzeigen gemeinsam ein- oder ausblenden. |
 | `/inputmonitor alpha 30` | Hintergrundtransparenz für Geräte und Laufschrift einstellen. Der Wert reicht von 0 (deckend) bis 100 (vollständig transparent). |
 | `/inputmonitor cursor bottomright` | Tastatur am Mauszeiger verankern. Im reinen Textmodus gilt der Befehl für die Laufschrift. Zur Auswahl stehen `bottomright`, `bottomleft`, `topright`, `topleft` und `fixed`. |
-| `/inputmonitor reset` | InputMonitor einblenden, eigene Namen löschen und Anzeige, Filter sowie Positionen zurücksetzen. |
+| `/inputmonitor reset` | InputMonitor einblenden und im aktiven Profil Tastennamen, Filter, Anzeigen und Positionen zurücksetzen. |
 
 ## Häufige Fragen
 

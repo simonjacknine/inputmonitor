@@ -1,5 +1,20 @@
 # InputMonitor – Änderungen
 
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- Erstelle oder kopiere mit /inputmonitor profiles Profile und ordne sie Charakteren und Spezialisierungen zu. Deine bisherigen Einstellungen findest du im Profil Default.
+- Nutze eine Vorlage für Streaming, Gaming, Debugging, PvP oder Raids. Automatische Profilwechsel erfolgen nach Kampfende.
+- Zeige mit /inputmonitor visibility aktive Geräte, das zuletzt genutzte Gerät oder einen verbundenen Controller an. Nach einer Pause weckt die erste Eingabe die Anzeige.
+- Lege Regeln für Kampf, Instanzen, Schlachtfelder, Texteingabe, AFK und Inaktivität fest.
+- Öffne mit /inputmonitor debug die letzten 10 Sekunden deiner Eingaben. Friere die Zeitleiste ein, um Haltedauer, Überschneidungen, Filtergründe und Controller-Achsen zu prüfen.
+- Frage den Controller optional pro Bild ab, um kürzere Tastendrücke zu erfassen. Über 40 FPS benötigt das mehr CPU-Zeit.
+
+### Important
+
+- Die Diagnose läuft nur bei geöffnetem Fenster. Bei Textfokus wird die Zeitleiste gelöscht und die Aufzeichnung pausiert. Das Schließen des Fensters löscht alle Diagnosedaten. Die Zeitleiste wird nie gespeichert.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added
