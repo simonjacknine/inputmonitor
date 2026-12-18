@@ -1,5 +1,20 @@
 # InputMonitor changelog
 
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- Open /inputmonitor profiles to create or copy profiles and assign them to characters and specializations. Your existing settings become the Default profile.
+- Start with a template for streaming, gaming, debugging, PvP or raids. Automatic profile switches wait until combat ends.
+- Use /inputmonitor visibility to show a device when you use it, follow the last device used or show a connected controller. The first input after a pause wakes the display.
+- Set visibility rules for combat, instances, battlegrounds, text entry, AFK and inactivity.
+- Open /inputmonitor debug to inspect the last 10 seconds of input. Freeze the timeline to check hold times, overlaps, filter reasons and controller axes.
+- Optionally check the controller every frame to catch shorter presses. This uses more CPU time above 40 FPS.
+
+### Important
+
+- Diagnostics run only while the window is open. Focusing a text field clears the timeline and pauses recording. Closing the window clears the data. The timeline is never saved.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

@@ -1,6 +1,6 @@
 # Input Monitor – Roadmap
 
-**Stand 16.12.2026** · Veröffentlicht [1.3.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.3.0) · Spieltests offen · Nächstes Ziel **1.4.0**
+**Stand 18.12.2026** · Veröffentlicht [1.3.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.3.0) · **1.4.0** zur Veröffentlichung vorbereitet · Spieltests offen
 
 Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
@@ -41,12 +41,28 @@ Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Co
 
 ## 1.4.0 – Profile, automatische Sichtbarkeit und Debugging
 
-- [ ] Aktuelle Einstellungen in das Standardprofil übernehmen. Profile erstellen, kopieren, wechseln und je Charakter oder Spezialisierung auswählen.
-- [ ] Vorlagen für Streaming, Gaming und Debugging sowie kompakte Ansichten für PvP und Raids anbieten.
-- [ ] Geräte bei Verbindung, Aktivität oder Gerätewechsel automatisch anzeigen. Verzögert ausblenden und beim Aufwachen die erste Eingabe mitnehmen.
-- [ ] Optional nach Kampf, Instanz, Schlachtfeld, Chat, AFK und Inaktivität ein- oder ausblenden.
-- [ ] Eine lokale Zeitleiste der letzten zehn Sekunden mit Drücken, Loslassen, Haltedauer, Überschneidungen und Filtergründen anbieten. Einfrieren und Löschen ermöglichen.
-- [ ] Erkannte Geräte und Achsen anzeigen. Sehr kurze digitale Controller-Eingaben je Client untersuchen und doppelte Meldungen verhindern.
+- [x] Vorhandene Einstellungen als Standardprofil übernehmen. Profile erstellen, kopieren, wechseln und je Charakter oder Spezialisierung auswählen. Automatische Wechsel im Kampf zurückstellen.
+- [x] Vorlagen für Streaming, Gaming und Debugging sowie kompakte Ansichten für PvP und Raids anbieten.
+- [x] Geräte bei Aktivität oder Gerätewechsel und den Controller bei Verbindung automatisch anzeigen. Verzögert ausblenden und beim Aufwachen die erste Eingabe mitnehmen.
+- [x] Optional nach Kampf, Instanz, Schlachtfeld, Chat, AFK und Inaktivität ein- oder ausblenden.
+- [x] Eine lokale Zeitleiste der letzten zehn Sekunden mit Drücken, Loslassen, Haltedauer, Überschneidungen und Filtergründen anbieten. Einfrieren und Löschen ermöglichen. Bei Textfokus löschen und pausieren.
+- [x] Eingabequellen, erkannte Controller und Achsen anzeigen. Optional einmal pro Bild abfragen. Gleichzeitige Meldungen derselben Stickrichtung über Taste und Achse zusammenfassen.
+- [x] [Profile und Sichtbarkeit](tests/test_profiles.py) sowie [Diagnose und Controller](tests/test_diagnostics.py) in Lua 5.1 prüfen. Anleitungen auf [Deutsch](docs/README.de.md#profile-sichtbarkeit-und-diagnose) und [Englisch](README.md#profiles-visibility-and-diagnostics) aktualisieren.
+- [ ] Im Spiel je [Client](tools/client-versions.json) frische und vorhandene Einstellungen, Neuladen, Spezialisierungswechsel, Regelkombinationen, erste Eingabe, Chat und Kampfbeginn prüfen. Sehr kurze digitale Controller-Eingaben, Achsenzuordnung, Doppelmeldungen und CPU-Zeit mit beiden Abfrageraten vergleichen.
+- [x] Für die Freigabe TOC, Versionshinweise in vier Sprachen und Addon Gazette auf 1.4.0 aktualisieren. Das endgültige ZIP erneut prüfen.
+- [ ] GitHub-Release veröffentlichen und das CurseForge-Paket mit dem GitHub-Paket vergleichen.
+
+**Abgleich vom 18.12.2026** · Alle 127 Tests bestehen im Projekt und mit dem entpackten Paket 1.4.0. Die 31 Dateien, SHA-256, Ladefolge und Gazette-Eintrag 9 wurden geprüft. Die bisherigen acht Gazette-Einträge blieben unverändert. HatedWoW meldet für alle fünf Clientvarianten keine Lua-Fehler. Die Warnungen betreffen dieselben fünf UI-Funktionen wie in 1.3.0, die im API-Index fehlen.
+
+**Controller-Simulation** · Je 120-mal war eine Taste für genau ein Bild gedrückt, jeweils mit zehn freien Bildern Abstand. Die Zahlen hängen vom Zeitpunkt der Eingabe relativ zur Abfrage ab. Bei gleichzeitiger Meldung über Taste und Stickachse erschien in der Simulation je Richtung nur ein Drücken und Loslassen.
+
+| Simulierte Bildrate | Standard mit 25 ms Intervall | Abfrage pro Bild |
+| --- | --- | --- |
+| 30 FPS | 120 von 120 | 120 von 120 |
+| 60 FPS | 79 von 120 | 120 von 120 |
+| 144 FPS | 30 von 120 | 120 von 120 |
+
+Eingaben vollständig zwischen zwei Bildern können bei beiden Verfahren fehlen. Die Prüfung mit echter Hardware und den einzelnen WoW-Clients steht aus.
 
 ## 1.5.0 – Heatmap, Statistiken und Trainingsmodus
 

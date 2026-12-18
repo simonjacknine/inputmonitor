@@ -30,6 +30,8 @@ local function panel(name)
     return frame
 end
 
+addon.CreateToolPanel, addon.CreateToolButton = panel, button
+
 local editor, labelEditor
 function addon.CloseEditors()
     if editor then editor:Hide() end

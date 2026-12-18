@@ -180,15 +180,16 @@ function Stream:AllowSingle(input)
     return self.db.captionMode ~= "chords" and not (self.db.captionMode == "modifiers" and input.modifier)
 end
 
+-- Return the reason for an immediate exclusion to the optional diagnostics.
 function Stream:Press(device, id, fallback, momentary)
     local rule = self.db[device.."Filter"]
-    if rule == "none" then return end
+    if rule == "none" then return "none" end
     local key = token(id)
-    local analog = device == "controller" and id:find("Stick",1,true)
+    local analog = device == "controller" and id:find("Stick",1,true) ~= nil
     if rule ~= "all" then
         local selected = self.filters[device]
         local match = selected[key] or (analog and selected.STICKS)
-        if (rule == "include" and not match) or (rule == "exclude" and match) then return end
+        if (rule == "include" and not match) or (rule == "exclude" and match) then return rule end
     end
     local modifier = device == "keyboard" and order[key]
     local input = {
@@ -201,10 +202,9 @@ function Stream:Press(device, id, fallback, momentary)
         self.held[device][id] = input
     end
     if not self.db.combinations or analog then
-        if self:AllowSingle(input) then
-            input.shownOnPress = true
-            self.output(device, input.singleLabel, input.identity, nil, not analog and not momentary and input or nil)
-        end
+        if not self:AllowSingle(input) then return "mode" end
+        input.shownOnPress = true
+        self.output(device, input.singleLabel, input.identity, nil, not analog and not momentary and input or nil)
         return
     end
 
@@ -222,7 +222,10 @@ function Stream:Press(device, id, fallback, momentary)
         end
     end
     if #members < 2 then
-        if momentary and self:AllowSingle(input) then self.output(device, input.singleLabel, input.identity) end
+        if momentary then
+            if not self:AllowSingle(input) then return "mode" end
+            self.output(device, input.singleLabel, input.identity)
+        end
         return
     end
     for _, member in ipairs(members) do member.combined = true end

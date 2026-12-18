@@ -1,5 +1,20 @@
 # InputMonitor – Notas de versión
 
+## [1.4.0] - 2026-12-18
+
+### Added
+
+- Usa /inputmonitor profiles para crear o copiar perfiles y asignarlos a personajes y especializaciones. El perfil Default conserva tus ajustes actuales.
+- Elige una plantilla para streaming, juego, depuración, JcJ o bandas. Los cambios automáticos de perfil se aplazan hasta el final del combate.
+- Usa /inputmonitor visibility para mostrar los dispositivos activos, el último que usaste o un mando conectado. La primera entrada tras una pausa reactiva la pantalla.
+- Establece reglas de visibilidad para el combate, las instancias, los campos de batalla, la entrada de texto, la ausencia y la inactividad.
+- Abre /inputmonitor debug para consultar los últimos 10 segundos de entradas. Congela la cronología para revisar la duración de las pulsaciones, las acciones simultáneas, los motivos de filtrado y los ejes del mando.
+- Puedes comprobar el mando en cada fotograma para detectar pulsaciones breves. Por encima de 40 FPS, esta opción consume más CPU.
+
+### Important
+
+- El diagnóstico solo funciona con la ventana abierta. Al activar un campo de texto, se borra la cronología y se pausa la captura. Cerrar la ventana borra los datos. La cronología nunca se guarda.
+
 ## [1.3.0] - 2026-12-16
 
 ### Added

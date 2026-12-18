@@ -53,6 +53,18 @@ Open **Live preview** from settings or type `/inputmonitor preview`. Drag the wi
 - **Scrolling Combat Text** supports font, size, outline, speed and 1 to 9 lanes. Disable the global text color to use separate device colors. Merge repeats within 0.65 seconds into captions such as `W × 4`. With combinations enabled, modifiers also work with wheel input detected through camera zoom.
 - **Fixed history** shows 1 to 16 rows with optional timestamps. Switching modes or hiding the display clears the list. Keyboard entries disappear when an edit box gains focus. History is never saved.
 
+## Profiles, visibility and diagnostics
+
+Open `/inputmonitor profiles`. Your existing settings become **Default**. Choose **New profile** for a fresh setup or **Copy active profile** to keep your current positions, filters and shortcut names. Each template creates a separate profile. Choose Streaming, Gaming, Debugging, Compact PvP or Compact raid and enter a unique name.
+
+**Active profile** switches the selection at the most specific level in use. The current specialization takes priority over the character, followed by the account. Choose **Inherit** to remove an override. Clients without specialization IDs can use their active talent group if available. Changes during combat take effect once combat ends. Switching profiles clears pending inputs and captions.
+
+Under `/inputmonitor visibility`, choose **During activity** to show a diagram while you use that device, or **Last used device** to switch between diagrams. Set the delay after release from 1 to 60 seconds. A controller can also appear whenever it is connected. These choices only affect diagrams. Combat, instance, battleground, chat, AFK and idle rules apply to both displays. All selected conditions must match. Set idle time to zero to disable the timeout. The first input after a pause wakes the displays.
+
+With InputMonitor enabled, open `/inputmonitor debug` outside combat to inspect the last 10 seconds of input, up to 256 events. The window shows enabled sources, detected controllers, axis values, presses, releases, hold times, overlaps and reasons why a caption was filtered. Freeze the timeline to page through it. Text focus clears the timeline and pauses recording. Closing the window, switching profiles or entering combat clears the data. The timeline stays in memory and excludes preview samples. The Debugging template requires you to open the window to start recording.
+
+While the timeline is live, InputMonitor checks the controller once per frame. Enable **Check gamepad every frame** in the device settings to keep that behavior outside diagnostics. It can catch shorter presses above 40 FPS at the cost of more CPU time. A press that starts and ends between frames can still be missed.
+
 ## Patch notes in Addon Gazette
 
 On WoW Forever, install [Addon Gazette](https://github.com/simonjacknine/addongazette) alongside InputMonitor to browse patch notes in the game. Open `/gazette` and select the star next to **InputMonitor** to subscribe to Daily News.
@@ -66,6 +78,9 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | `/inputmonitor` or `/inputmonitor options` | Open settings outside combat. |
 | `/inputmonitor place keyboard` | Pick a fixed position outside combat. Replace `keyboard` with `mouse`, `controller` or `text` for another display. Left-click to save. Right-click or press Escape to cancel. Entering combat cancels placement. |
 | `/inputmonitor filters` | Open input filters and custom names. |
+| `/inputmonitor profiles` | Manage profiles, templates and assignments. |
+| `/inputmonitor visibility` | Set automatic display rules. |
+| `/inputmonitor debug` | Toggle the temporary diagnostic timeline. |
 | `/inputmonitor preview text` | Toggle a preview for `keyboard`, `mouse`, `controller` or `text`. |
 | `/inputmonitor keys W A S D SPACE` | Select and show a custom set of keys. |
 | `/inputmonitor pos mouse 400 300` | Center the mouse or its group at X 400 and Y 300. |
@@ -74,7 +89,7 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | `/inputmonitor show` or `/inputmonitor hide` | Show or hide the selected displays together. |
 | `/inputmonitor alpha 30` | Set background transparency for devices and captions. The range is 0 (opaque) to 100 (fully transparent). |
 | `/inputmonitor cursor bottomright` | Anchor the keyboard to the pointer, or the captions in text-only mode. Choose `bottomright`, `bottomleft`, `topright`, `topleft` or `fixed`. |
-| `/inputmonitor reset` | Show InputMonitor, clear custom names and reset display settings, filters and positions. |
+| `/inputmonitor reset` | Show InputMonitor and reset names, filters, displays and positions in the active profile. |
 
 ## Troubleshooting
 

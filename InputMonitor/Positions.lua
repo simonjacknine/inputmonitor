@@ -306,6 +306,13 @@ function Positions:SetMode(kind, mode)
     self:Layout()
 end
 
+function Positions:LoadProfile()
+    initializePositions(self.db, self.board)
+    for kind, placement in pairs(self.placements) do
+        placement.config = self.db[keys[kind]]
+    end
+end
+
 function Positions:GetMode(kind)
     return self.placements[kind].config.mode
 end
