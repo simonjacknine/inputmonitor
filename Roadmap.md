@@ -1,6 +1,6 @@
 # Input Monitor – Roadmap
 
-**Stand 18.12.2026** · Veröffentlicht [1.3.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.3.0) · **1.4.0** zur Veröffentlichung vorbereitet · Spieltests offen
+**Stand 18.12.2026** · Veröffentlicht [1.4.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.4.0) · Spieltests offen · Nächstes Ziel **1.5.0**
 
 Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
@@ -50,9 +50,9 @@ Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Co
 - [x] [Profile und Sichtbarkeit](tests/test_profiles.py) sowie [Diagnose und Controller](tests/test_diagnostics.py) in Lua 5.1 prüfen. Anleitungen auf [Deutsch](docs/README.de.md#profile-sichtbarkeit-und-diagnose) und [Englisch](README.md#profiles-visibility-and-diagnostics) aktualisieren.
 - [ ] Im Spiel je [Client](tools/client-versions.json) frische und vorhandene Einstellungen, Neuladen, Spezialisierungswechsel, Regelkombinationen, erste Eingabe, Chat und Kampfbeginn prüfen. Sehr kurze digitale Controller-Eingaben, Achsenzuordnung, Doppelmeldungen und CPU-Zeit mit beiden Abfrageraten vergleichen.
 - [x] Für die Freigabe TOC, Versionshinweise in vier Sprachen und Addon Gazette auf 1.4.0 aktualisieren. Das endgültige ZIP erneut prüfen.
-- [ ] GitHub-Release veröffentlichen und das CurseForge-Paket mit dem GitHub-Paket vergleichen.
+- [x] [GitHub-Release 1.4.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.4.0) veröffentlicht und [CurseForge-Upload für alle fünf Clients](https://github.com/simonjacknine/inputmonitor/actions/runs/50282665212) bestätigt. [Datei 10406833](https://edge.forgecdn.net/files/10406/833/InputMonitor-1.4.0.zip) ist bytegenau identisch mit dem [GitHub-Paket](https://github.com/simonjacknine/inputmonitor/releases/download/v1.4.0/InputMonitor-1.4.0.zip).
 
-**Abgleich vom 18.12.2026** · Alle 127 Tests bestehen im Projekt und mit dem entpackten Paket 1.4.0. Die 31 Dateien, SHA-256, Ladefolge und Gazette-Eintrag 9 wurden geprüft. Die bisherigen acht Gazette-Einträge blieben unverändert. HatedWoW meldet für alle fünf Clientvarianten keine Lua-Fehler. Die Warnungen betreffen dieselben fünf UI-Funktionen wie in 1.3.0, die im API-Index fehlen.
+**Abgleich vom 18.12.2026** · Alle 127 Tests bestehen im Projekt und mit dem entpackten Paket 1.4.0. Alle 31 Dateien aus dem [Release-Build](https://github.com/simonjacknine/inputmonitor/actions/runs/50282489803) stimmen mit dem Tag `v1.4.0` überein. Die [SHA-256-Prüfsumme](https://github.com/simonjacknine/inputmonitor/releases/download/v1.4.0/SHA256SUMS.txt), Ladefolge und Gazette-Eintrag 9 wurden geprüft. Die bisherigen acht Gazette-Einträge blieben unverändert. HatedWoW meldet für alle fünf Clientvarianten keine Lua-Fehler. Die Warnungen betreffen dieselben fünf UI-Funktionen wie in 1.3.0, die im API-Index fehlen.
 
 **Controller-Simulation** · Je 120-mal war eine Taste für genau ein Bild gedrückt, jeweils mit zehn freien Bildern Abstand. Die Zahlen hängen vom Zeitpunkt der Eingabe relativ zur Abfrage ab. Bei gleichzeitiger Meldung über Taste und Stickachse erschien in der Simulation je Richtung nur ein Drücken und Loslassen.
 
