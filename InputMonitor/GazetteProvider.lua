@@ -233,6 +233,41 @@ if language == "deDE" then
             ["id"] = 9,
             ["version"] = "1.4.0",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Öffne /inputmonitor stats und klicke auf Starten. Für jedes Gerät siehst du die Anzahl der Eingaben, Eingaben pro Minute, die mittlere Haltedauer und die Messzeit.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Aktiviere die Heatmap auf der Tastatur, um deine meistgenutzten Tasten zu sehen. Das Statistikfenster zeigt auch deine drei häufigsten Kombinationen.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Speichere bis zu 20 Zusammenfassungen lokal, vergleiche zwei Sitzungen nebeneinander und lösche einzelne Einträge oder alle Statistiken.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Übe mit /inputmonitor train vorgegebene oder eigene Tastenkombinationen. Der Trainer zeigt fehlende und falsche Tasten sowie zu frühes Loslassen an.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Die Statistik ist standardmäßig aus. Nach dem Schließen des Fensters läuft die Messung weiter. Bei Texteingabe pausiert sie. Mit /inputmonitor stats stop kannst du sie auch im Kampf pausieren.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Nur ausdrücklich gespeicherte Zusammenfassungen bleiben erhalten. Tastenhäufigkeiten und Kürzel bleiben im Arbeitsspeicher der aktuellen Sitzung.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Deine Tastenbelegung im Spiel bleibt beim Üben aktiv. Bei Kampfbeginn schließt sich der Trainer.",
+                    ["type"] = "important",
+                },
+            },
+            ["date"] = "2026-12-22",
+            ["id"] = 10,
+            ["version"] = "1.5.0",
+        },
     }
 elseif language == "esES" then
     profile = {
@@ -464,6 +499,41 @@ elseif language == "esES" then
             ["date"] = "2026-12-18",
             ["id"] = 9,
             ["version"] = "1.4.0",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Abre /inputmonitor stats y pulsa Iniciar. Consulta el total de pulsaciones, la media por minuto, la duración media de cada pulsación y el tiempo de medición de cada dispositivo.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Activa el mapa de calor del teclado para ver qué teclas usas más. La ventana de estadísticas también muestra tus tres combinaciones más frecuentes.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Guarda hasta 20 resúmenes locales y compara dos sesiones en paralelo. Puedes borrar un resumen o eliminar todas las estadísticas.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Usa /inputmonitor train para practicar atajos predefinidos o personalizados. El modo de práctica indica qué teclas faltan, cuáles son incorrectas y cuáles soltaste demasiado pronto.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Las estadísticas están desactivadas por defecto. La medición sigue al cerrar la ventana y se pausa mientras escribes. Usa /inputmonitor stats stop para pausarla incluso en combate.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Solo se conservan los resúmenes que decides guardar. La frecuencia de uso de las teclas y los nombres de los atajos permanecen en memoria durante la sesión actual.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Los atajos del juego siguen activos mientras practicas. La ventana de práctica se cierra al entrar en combate.",
+                    ["type"] = "important",
+                },
+            },
+            ["date"] = "2026-12-22",
+            ["id"] = 10,
+            ["version"] = "1.5.0",
         },
     }
 elseif language == "frFR" then
@@ -697,6 +767,41 @@ elseif language == "frFR" then
             ["id"] = 9,
             ["version"] = "1.4.0",
         },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Ouvrez /inputmonitor stats et cliquez sur Démarrer. Consultez le nombre d’actions, la moyenne par minute, la durée moyenne des appuis et le temps de mesure pour chaque périphérique.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Activez la carte thermique du clavier pour repérer les touches les plus utilisées. La fenêtre des statistiques affiche aussi vos trois combinaisons les plus fréquentes.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Enregistrez jusqu’à 20 résumés en local et comparez deux sessions côte à côte. Vous pouvez supprimer un résumé ou effacer toutes les statistiques.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Utilisez /inputmonitor train pour pratiquer des raccourcis prédéfinis ou personnalisés. Le mode entraînement signale les touches manquantes, incorrectes ou relâchées trop tôt.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Les statistiques sont désactivées par défaut. La mesure continue après la fermeture de la fenêtre et s’interrompt pendant la saisie de texte. Tapez /inputmonitor stats stop pour la suspendre même en combat.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Seuls les résumés que vous enregistrez sont conservés. Les fréquences des touches et les noms des raccourcis restent en mémoire pendant la session en cours.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Vos raccourcis en jeu restent actifs pendant l’entraînement. La fenêtre d’entraînement se ferme au début du combat.",
+                    ["type"] = "important",
+                },
+            },
+            ["date"] = "2026-12-22",
+            ["id"] = 10,
+            ["version"] = "1.5.0",
+        },
     }
 else
     profile = {
@@ -928,6 +1033,41 @@ else
             ["date"] = "2026-12-18",
             ["id"] = 9,
             ["version"] = "1.4.0",
+        },
+        {
+            ["changes"] = {
+                {
+                    ["text"] = "Open /inputmonitor stats and click Start to see input counts, inputs per minute, average hold time and active session time for each device.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Turn on the keyboard heatmap to see which keys you use most. The statistics window also shows your three most frequent combinations.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Save up to 20 summaries locally, compare two sessions side by side and delete individual entries or clear all statistics.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Use /inputmonitor train to practice preset or custom shortcuts. The trainer shows missing keys, unexpected presses and early releases.",
+                    ["type"] = "new",
+                },
+                {
+                    ["text"] = "Statistics are off by default. Counting continues when you close the window and pauses during text entry. Use /inputmonitor stats stop to pause even in combat.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Only summaries you choose to save persist. Key frequencies and shortcut names stay in memory for the current session.",
+                    ["type"] = "important",
+                },
+                {
+                    ["text"] = "Your normal game bindings remain active during training. The trainer closes when combat starts.",
+                    ["type"] = "important",
+                },
+            },
+            ["date"] = "2026-12-22",
+            ["id"] = 10,
+            ["version"] = "1.5.0",
         },
     }
 end

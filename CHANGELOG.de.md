@@ -1,5 +1,20 @@
 # InputMonitor – Änderungen
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- Öffne /inputmonitor stats und klicke auf Starten. Für jedes Gerät siehst du die Anzahl der Eingaben, Eingaben pro Minute, die mittlere Haltedauer und die Messzeit.
+- Aktiviere die Heatmap auf der Tastatur, um deine meistgenutzten Tasten zu sehen. Das Statistikfenster zeigt auch deine drei häufigsten Kombinationen.
+- Speichere bis zu 20 Zusammenfassungen lokal, vergleiche zwei Sitzungen nebeneinander und lösche einzelne Einträge oder alle Statistiken.
+- Übe mit /inputmonitor train vorgegebene oder eigene Tastenkombinationen. Der Trainer zeigt fehlende und falsche Tasten sowie zu frühes Loslassen an.
+
+### Important
+
+- Die Statistik ist standardmäßig aus. Nach dem Schließen des Fensters läuft die Messung weiter. Bei Texteingabe pausiert sie. Mit /inputmonitor stats stop kannst du sie auch im Kampf pausieren.
+- Nur ausdrücklich gespeicherte Zusammenfassungen bleiben erhalten. Tastenhäufigkeiten und Kürzel bleiben im Arbeitsspeicher der aktuellen Sitzung.
+- Deine Tastenbelegung im Spiel bleibt beim Üben aktiv. Bei Kampfbeginn schließt sich der Trainer.
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

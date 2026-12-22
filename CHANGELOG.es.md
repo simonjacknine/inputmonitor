@@ -1,5 +1,20 @@
 # InputMonitor – Notas de versión
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- Abre /inputmonitor stats y pulsa Iniciar. Consulta el total de pulsaciones, la media por minuto, la duración media de cada pulsación y el tiempo de medición de cada dispositivo.
+- Activa el mapa de calor del teclado para ver qué teclas usas más. La ventana de estadísticas también muestra tus tres combinaciones más frecuentes.
+- Guarda hasta 20 resúmenes locales y compara dos sesiones en paralelo. Puedes borrar un resumen o eliminar todas las estadísticas.
+- Usa /inputmonitor train para practicar atajos predefinidos o personalizados. El modo de práctica indica qué teclas faltan, cuáles son incorrectas y cuáles soltaste demasiado pronto.
+
+### Important
+
+- Las estadísticas están desactivadas por defecto. La medición sigue al cerrar la ventana y se pausa mientras escribes. Usa /inputmonitor stats stop para pausarla incluso en combate.
+- Solo se conservan los resúmenes que decides guardar. La frecuencia de uso de las teclas y los nombres de los atajos permanecen en memoria durante la sesión actual.
+- Los atajos del juego siguen activos mientras practicas. La ventana de práctica se cierra al entrar en combate.
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

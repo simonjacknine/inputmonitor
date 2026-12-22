@@ -1,5 +1,20 @@
 # InputMonitor changelog
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- Open /inputmonitor stats and click Start to see input counts, inputs per minute, average hold time and active session time for each device.
+- Turn on the keyboard heatmap to see which keys you use most. The statistics window also shows your three most frequent combinations.
+- Save up to 20 summaries locally, compare two sessions side by side and delete individual entries or clear all statistics.
+- Use /inputmonitor train to practice preset or custom shortcuts. The trainer shows missing keys, unexpected presses and early releases.
+
+### Important
+
+- Statistics are off by default. Counting continues when you close the window and pauses during text entry. Use /inputmonitor stats stop to pause even in combat.
+- Only summaries you choose to save persist. Key frequencies and shortcut names stay in memory for the current session.
+- Your normal game bindings remain active during training. The trainer closes when combat starts.
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

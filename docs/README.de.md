@@ -65,6 +65,19 @@ Unter `/inputmonitor visibility` zeigt **Bei Aktivität** das verwendete Gerät 
 
 Bei laufender Diagnose wird der Controller einmal pro Bild abgefragt. Für den normalen Betrieb kannst du in der Geräteansicht **Controller pro Bild abfragen** aktivieren. Bei mehr als 40 FPS lassen sich damit kürzere Eingaben erfassen. Das benötigt zusätzliche CPU-Zeit. Tastendrücke, die vollständig zwischen zwei Bildern liegen, können weiterhin fehlen.
 
+## Sitzungsstatistik und Training
+
+Öffne außerhalb des Kampfes `/inputmonitor stats` und klicke auf **Starten**. Die Messung ist standardmäßig aus. Nach dem Schließen des Fensters läuft sie auch im Kampf weiter. Mit **Pausieren** oder `/inputmonitor stats stop` kannst du sie jederzeit anhalten. Ausblenden des Addons und Profilwechsel pausieren die Sitzung ebenfalls.
+
+- **Heatmap** färbt die Tasten in der Tastaturansicht von Blau bis Rot. Maßstab ist die am häufigsten gedrückte Taste. Beim Drücken hat die normale Hervorhebung Vorrang.
+- Pro Gerät siehst du die Zahl der Anschläge oder Klicks, den Durchschnitt pro Minute, die mittlere Haltedauer in Millisekunden und die Messzeit. Die Uhr läuft bei aktivierter Quelle auch in Ruhe. Für den Controller muss ein aktives Gerät verbunden sein. Mausrad und analoge Stickrichtungen zählen nicht als Klicks oder Tastendrücke.
+- Unter dem Vergleich stehen die drei häufigsten Kombinationen. Eine gleichzeitig gedrückte Kombination zählt beim ersten Loslassen genau einmal. Eingabefilter für die Laufschrift und automatische Sichtbarkeitsregeln ändern die Zählung nicht.
+- **Speichern & Stopp** sichert eine lokale Zusammenfassung. **Zurücksetzen** leert die laufende Sitzung und die Heatmap. Danach kannst du eine getrennte Messung starten. A zeigt zunächst die laufende Sitzung, B die letzte Speicherung. Ab zwei gespeicherten Sitzungen kannst du mit den Pfeilen auch ältere Ergebnisse vergleichen. **B löschen** entfernt den gewählten Eintrag. **Alle Statistiken löschen** leert nach Bestätigung die laufende Sitzung und das Archiv.
+
+**Datenschutz** · Bei Textfokus pausiert die Messung. Offene Tastendrücke werden abgebrochen. Die Vorschau zählt nicht mit. Nur beim ausdrücklichen Speichern werden bis zu 20 Zusammenfassungen profilübergreifend lokal abgelegt. Sie enthalten das Datum, die Anzahl der Eingaben pro Gerät, die Messzeit, die Summe der Haltezeiten, die Anzahl abgeschlossener Eingaben und die Zahl der Kombinationen. Einzelne Tastenhäufigkeiten und Kürzel bleiben im Arbeitsspeicher der aktuellen Sitzung. Ein Neuladen der Benutzeroberfläche verwirft ungespeicherte Daten.
+
+Mit `/inputmonitor train` übst du auch bei ausgeschalteter Statistik. Probiere **Strg+Q**, wähle mit den Pfeilen weitere Übungen oder trage unter **Eigenes Kürzel** eine Kombination wie `SHIFT+M4` ein. Der Trainer meldet fehlende oder falsche Tasten und zu frühes Loslassen. Lass zwischen Versuchen alle Tasten los. Deine normalen Spielbelegungen bleiben aktiv. Bei Kampfbeginn schließt sich der Trainer. Die Treffer und Fehler werden nicht gespeichert.
+
 ## Versionshinweise in Addon Gazette
 
 Auf WoW Forever kannst du [Addon Gazette](https://github.com/simonjacknine/addongazette) zusätzlich zu InputMonitor installieren, um Versionshinweise im Spiel zu lesen. Öffne mit `/gazette` den Katalog und wähle den Stern neben **InputMonitor**, um die **Daily News** zu abonnieren.
@@ -81,6 +94,9 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | `/inputmonitor profiles` | Profile, Vorlagen und Zuordnungen verwalten. |
 | `/inputmonitor visibility` | Automatische Sichtbarkeit einstellen. |
 | `/inputmonitor debug` | Temporäre Eingabediagnose öffnen oder schließen. |
+| `/inputmonitor stats` | Sitzungsstatistik, Vergleich und Heatmap öffnen oder schließen. |
+| `/inputmonitor stats stop` | Messung auch im Kampf pausieren. |
+| `/inputmonitor train` | Training für Tastenkombinationen öffnen oder schließen. |
 | `/inputmonitor preview text` | Vorschau für `keyboard`, `mouse`, `controller` oder `text` öffnen oder schließen. |
 | `/inputmonitor keys W A S D SPACE` | Eigene Tastenauswahl setzen und anzeigen. |
 | `/inputmonitor pos mouse 400 300` | Mittelpunkt der Maus oder ihrer Gruppe auf X 400 und Y 300 setzen. |

@@ -36,6 +36,8 @@ local function token(key)
     return addon.GamepadBinding(key):upper()
 end
 
+addon.InputToken = token
+
 local function tokenOrder(a, b)
     local x,y = order[a] or 5, order[b] or 5
     if x == y then return a < b end

@@ -65,6 +65,19 @@ With InputMonitor enabled, open `/inputmonitor debug` outside combat to inspect 
 
 While the timeline is live, InputMonitor checks the controller once per frame. Enable **Check gamepad every frame** in the device settings to keep that behavior outside diagnostics. It can catch shorter presses above 40 FPS at the cost of more CPU time. A press that starts and ends between frames can still be missed.
 
+## Session statistics and training
+
+Open `/inputmonitor stats` outside combat and click **Start**. Counting is off by default. You can close the window and keep counting during play. Use **Pause** or `/inputmonitor stats stop` to pause, including during combat. Hiding InputMonitor or switching profiles also pauses the session.
+
+- **Heatmap** colors the keys on your keyboard diagram from blue to red relative to the most frequently pressed key. Normal highlights take priority while you press a key.
+- Each device row shows presses or clicks, the average per minute, mean hold time in milliseconds and measured time. The clock runs while that source is enabled, including idle time. Gamepad time requires an active connected device. The mouse wheel and analog stick directions do not count as clicks or button presses.
+- The three most frequent combinations appear below the comparison. A simultaneous combination counts once on the first release. Caption filters and automatic display rules do not change the counts.
+- **Save & stop** stores a local summary. **Reset session** clears the current counters and heatmap so you can start a separate session. A shows the current session and B the latest save. With two or more saves, use the arrows to compare older sessions. **Delete B** removes the selected save. **Delete all statistics** clears both the live session and all saves after confirmation.
+
+**Privacy** · Focusing a text field pauses measurement and cancels pending holds. Preview samples are excluded. Only an explicit save writes data to disk, up to 20 summaries shared across profiles. These contain the date, device totals, measured time, combined hold time, completed holds and the number of combinations. Key frequencies and shortcut names stay in memory for the current session. Reloading the UI discards unsaved data.
+
+Open `/inputmonitor train` to practice without starting a statistics session. Try **Ctrl+Q**, use the arrows for other exercises or choose **Custom shortcut** to enter a combination such as `SHIFT+M4`. The trainer shows missing or unexpected keys and early releases. Release all keys between attempts. Normal game bindings remain active. Combat closes the trainer. Practice scores are temporary.
+
 ## Patch notes in Addon Gazette
 
 On WoW Forever, install [Addon Gazette](https://github.com/simonjacknine/addongazette) alongside InputMonitor to browse patch notes in the game. Open `/gazette` and select the star next to **InputMonitor** to subscribe to Daily News.
@@ -81,6 +94,9 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | `/inputmonitor profiles` | Manage profiles, templates and assignments. |
 | `/inputmonitor visibility` | Set automatic display rules. |
 | `/inputmonitor debug` | Toggle the temporary diagnostic timeline. |
+| `/inputmonitor stats` | Open or close session statistics, comparison and the keyboard heatmap. |
+| `/inputmonitor stats stop` | Pause counting even during combat. |
+| `/inputmonitor train` | Open or close shortcut training. |
 | `/inputmonitor preview text` | Toggle a preview for `keyboard`, `mouse`, `controller` or `text`. |
 | `/inputmonitor keys W A S D SPACE` | Select and show a custom set of keys. |
 | `/inputmonitor pos mouse 400 300` | Center the mouse or its group at X 400 and Y 300. |

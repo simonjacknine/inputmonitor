@@ -107,8 +107,8 @@ end
 
 local function paintCell(cell)
     local lit = cell.lit
-    local legend = lit and (cell.activeLegend or BLACK) or cell.legend or DEFAULT_LEGEND
-    cell.fill:SetVertexColor(unpack(lit and (cell.highlight or ACTIVE) or cell.idle or IDLE))
+    local legend = lit and (cell.activeLegend or BLACK) or cell.heatLegend or cell.legend or DEFAULT_LEGEND
+    cell.fill:SetVertexColor(unpack(lit and (cell.highlight or ACTIVE) or cell.heat or cell.idle or IDLE))
     cell.label:SetTextColor(unpack(legend))
     if cell.secondary then cell.secondary:SetTextColor(unpack(legend)) end
     if cell.arrow then cell.arrow:SetVertexColor(unpack(legend)) end
@@ -125,6 +125,7 @@ end
 local function addCell(section, id, label, x, y, width, height)
     local cell = section.recycled and table.remove(section.recycled)
     if cell then
+        cell.heat, cell.heatLegend, cell.frequency = nil, nil, nil
         cell.frame:ClearAllPoints()
         cell.label:ClearAllPoints()
         if cell.secondary then cell.secondary:Hide() end
@@ -519,6 +520,7 @@ function Board:Select(device, id, graphic)
     section.frame:SetShown(self.visibility[device] ~= false)
     self.sections[device] = section
     self:Style(device)
+    if device == "keyboard" and self.heatCounts then self:SetHeatmap(self.heatCounts) end
 end
 
 function Board:SetKeyboardTheme(id)
@@ -572,6 +574,37 @@ local function cellFor(section, device, key)
         key = addon.GamepadBinding(key)
     end
     return section.cells[key]
+end
+
+-- Bucket the counts by physical cell so aliases share their color. The
+-- normal highlight takes priority until the key's release effect ends.
+addon.HeatColors = {
+    {.11,.33,.56}, {.13,.60,.71}, {.96,.77,.32}, {.97,.48,.18}, {.90,.21,.15},
+}
+local heatLegends = {}
+for i, color in ipairs(addon.HeatColors) do heatLegends[i] = contrastingLegend(unpack(color)) end
+
+function Board:SetHeatmap(counts)
+    local section = self.sections.keyboard
+    self.heatCounts = counts
+    local peak = 0
+    for _, cell in pairs(section.cells) do cell.frequency = 0 end
+    if counts then
+        for id, count in pairs(counts) do
+            local cell = cellFor(section, "keyboard", id)
+            if cell then
+                cell.frequency = cell.frequency + count
+                peak = math.max(peak, cell.frequency)
+            end
+        end
+    end
+    for _, cell in pairs(section.cells) do
+        local level = cell.frequency > 0 and math.ceil(#addon.HeatColors * cell.frequency / peak) or 0
+        if cell.heat ~= addon.HeatColors[level] then
+            cell.heat, cell.heatLegend = addon.HeatColors[level], heatLegends[level]
+            paintCell(cell)
+        end
+    end
 end
 
 local navigation = {
