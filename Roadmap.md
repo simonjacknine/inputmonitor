@@ -1,6 +1,6 @@
 # Input Monitor – Roadmap
 
-**Stand 22.12.2026** · Veröffentlicht [1.4.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.4.0) · **1.5.0** für die Veröffentlichung vorbereitet · Spieltests offen
+**Stand 22.12.2026** · Veröffentlicht [1.5.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.5.0) · Spieltests offen · Nächstes Ziel **1.6.0**
 
 Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
@@ -73,9 +73,9 @@ Eingaben vollständig zwischen zwei Bildern können bei beiden Verfahren fehlen.
 - [x] [Statistik, Heatmap, Archiv und Training](tests/test_sessions.py) in Lua 5.1 prüfen. Bedienung und Datenschutz auf [Deutsch](docs/README.de.md#sitzungsstatistik-und-training) und [Englisch](README.md#session-statistics-and-training) dokumentieren.
 - [ ] Im Spiel je [Client](tools/client-versions.json) Lesbarkeit, Tastaturwechsel, kurze Eingaben und CPU-Zeit bei 30, 60 und 144 FPS prüfen. Chatfokus, Profilwechsel, Controller-Verbindung, Training mit aktiven Spielbelegungen und Kampfbeginn testen. Speichern und Löschen nach `/reload` kontrollieren.
 - [x] Für die Freigabe TOC, Versionshinweise in vier Sprachen und Addon Gazette auf 1.5.0 aktualisieren. Das endgültige ZIP erneut prüfen.
-- [ ] 1.5.0 auf GitHub veröffentlichen und den CurseForge-Upload für alle fünf Clients bestätigen.
+- [x] [GitHub-Release 1.5.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.5.0) veröffentlicht und [CurseForge-Upload für alle fünf Clients](https://github.com/simonjacknine/inputmonitor/actions/runs/51008077208) bestätigt. [CurseForge-Datei 10520250](https://edge.forgecdn.net/files/10520/250/InputMonitor-1.5.0.zip) ist bytegenau identisch mit dem [GitHub-Paket](https://github.com/simonjacknine/inputmonitor/releases/download/v1.5.0/InputMonitor-1.5.0.zip).
 
-**Abgleich vom 22.12.2026** · Alle 142 Tests, darunter 15 neue, bestehen im Projekt und im entpackten Paket 1.5.0. Das ZIP enthält 34 Dateien, die SHA-256-Prüfsumme stimmt. Der neue Gazette-Eintrag 10 wurde für enUS, deDE, frFR, esES und esMX geprüft. Die neun bisherigen Einträge blieben unverändert. HatedWoW meldet für alle fünf Clientvarianten keine Lua-Fehler. Die Warnungen betreffen dieselben fünf im API-Index fehlenden UI-Funktionen wie in 1.4.0.
+**Abgleich vom 22.12.2026** · Alle 142 Tests, darunter 15 neue, bestehen im Projekt und im entpackten GitHub-Paket 1.5.0. Alle 34 Dateien aus dem [Release-Build](https://github.com/simonjacknine/inputmonitor/actions/runs/51007804214) stimmen mit dem Tag `v1.5.0` überein. Die [SHA-256-Prüfsumme](https://github.com/simonjacknine/inputmonitor/releases/download/v1.5.0/SHA256SUMS.txt) wurde geprüft. Der neue Gazette-Eintrag 10 wurde für enUS, deDE, frFR, esES und esMX geprüft. Die neun bisherigen Einträge blieben unverändert. HatedWoW meldet für alle fünf Clientvarianten keine Lua-Fehler. Die Warnungen betreffen dieselben fünf im API-Index fehlenden UI-Funktionen wie in 1.4.0.
 
 **Simulation** · Bei allen 150 Kombinationen aus Layout und Tastaturansicht blieb die Heatmap korrekt. Bei 20.000 simulierten Tastendrücken mit 10.000 Kombinationen und ausgeschalteten Anzeigen entstanden während der Messung keine weiteren UI-Frames.
 
