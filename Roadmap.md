@@ -1,6 +1,6 @@
 # Input Monitor – Roadmap
 
-**Stand 18.12.2026** · Veröffentlicht [1.4.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.4.0) · Spieltests offen · Nächstes Ziel **1.5.0**
+**Stand 22.12.2026** · Veröffentlicht [1.4.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.4.0) · **1.5.0** für die Veröffentlichung vorbereitet · Spieltests offen
 
 Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
@@ -66,10 +66,18 @@ Eingaben vollständig zwischen zwei Bildern können bei beiden Verfahren fehlen.
 
 ## 1.5.0 – Heatmap, Statistiken und Trainingsmodus
 
-- [ ] Tastenhäufigkeit direkt auf der Tastatur darstellen.
-- [ ] Anschläge und Mausklicks pro Minute, häufige Kombinationen, mittlere Haltedauer und Sitzungsdauer je Gerät auswerten.
-- [ ] Sitzungen über freiwillig gespeicherte lokale Summen vergleichen. Daten einzeln und vollständig löschen können.
-- [ ] Im Trainingsmodus vorgegebene Tastenkombinationen üben und Abweichungen sofort anzeigen.
+- [x] Die Häufigkeit jeder Taste in der aktuellen Sitzung als zuschaltbare Heatmap auf der Tastatur anzeigen. Gedrückte Tasten behalten ihre Hervorhebungsfarbe.
+- [x] Unter `/inputmonitor stats` die Messung manuell starten und pausieren. Anzahl, Eingaben pro Minute, mittlere Haltedauer und Messzeit je Gerät sowie die drei häufigsten Kombinationen der laufenden Sitzung anzeigen.
+- [x] Auf Wunsch bis zu 20 lokale Zusammenfassungen speichern. Zwei Sitzungen nebeneinander vergleichen und nach Bestätigung einzelne Einträge oder alle Statistiken löschen.
+- [x] Unter `/inputmonitor train` vorgegebene und eigene Kombinationen üben. Falsche oder fehlende Tasten und zu frühes Loslassen direkt anzeigen. Das Training funktioniert auch bei ausgeschalteter Statistik.
+- [x] [Statistik, Heatmap, Archiv und Training](tests/test_sessions.py) in Lua 5.1 prüfen. Bedienung und Datenschutz auf [Deutsch](docs/README.de.md#sitzungsstatistik-und-training) und [Englisch](README.md#session-statistics-and-training) dokumentieren.
+- [ ] Im Spiel je [Client](tools/client-versions.json) Lesbarkeit, Tastaturwechsel, kurze Eingaben und CPU-Zeit bei 30, 60 und 144 FPS prüfen. Chatfokus, Profilwechsel, Controller-Verbindung, Training mit aktiven Spielbelegungen und Kampfbeginn testen. Speichern und Löschen nach `/reload` kontrollieren.
+- [x] Für die Freigabe TOC, Versionshinweise in vier Sprachen und Addon Gazette auf 1.5.0 aktualisieren. Das endgültige ZIP erneut prüfen.
+- [ ] 1.5.0 auf GitHub veröffentlichen und den CurseForge-Upload für alle fünf Clients bestätigen.
+
+**Abgleich vom 22.12.2026** · Alle 142 Tests, darunter 15 neue, bestehen im Projekt und im entpackten Paket 1.5.0. Das ZIP enthält 34 Dateien, die SHA-256-Prüfsumme stimmt. Der neue Gazette-Eintrag 10 wurde für enUS, deDE, frFR, esES und esMX geprüft. Die neun bisherigen Einträge blieben unverändert. HatedWoW meldet für alle fünf Clientvarianten keine Lua-Fehler. Die Warnungen betreffen dieselben fünf im API-Index fehlenden UI-Funktionen wie in 1.4.0.
+
+**Simulation** · Bei allen 150 Kombinationen aus Layout und Tastaturansicht blieb die Heatmap korrekt. Bei 20.000 simulierten Tastendrücken mit 10.000 Kombinationen und ausgeschalteten Anzeigen entstanden während der Messung keine weiteren UI-Frames.
 
 **Datenschutz** · Diagnose und Statistik bleiben optional. Bei Textfokus die Erfassung pausieren und temporäre Diagnosedaten löschen. Keine Chattexte, simulierten Eingaben oder vollständigen Eingabefolgen speichern.
 

@@ -1,5 +1,20 @@
 # InputMonitor – Notes de version
 
+## [1.5.0] - 2026-12-22
+
+### Added
+
+- Ouvrez /inputmonitor stats et cliquez sur Démarrer. Consultez le nombre d’actions, la moyenne par minute, la durée moyenne des appuis et le temps de mesure pour chaque périphérique.
+- Activez la carte thermique du clavier pour repérer les touches les plus utilisées. La fenêtre des statistiques affiche aussi vos trois combinaisons les plus fréquentes.
+- Enregistrez jusqu’à 20 résumés en local et comparez deux sessions côte à côte. Vous pouvez supprimer un résumé ou effacer toutes les statistiques.
+- Utilisez /inputmonitor train pour pratiquer des raccourcis prédéfinis ou personnalisés. Le mode entraînement signale les touches manquantes, incorrectes ou relâchées trop tôt.
+
+### Important
+
+- Les statistiques sont désactivées par défaut. La mesure continue après la fermeture de la fenêtre et s’interrompt pendant la saisie de texte. Tapez /inputmonitor stats stop pour la suspendre même en combat.
+- Seuls les résumés que vous enregistrez sont conservés. Les fréquences des touches et les noms des raccourcis restent en mémoire pendant la session en cours.
+- Vos raccourcis en jeu restent actifs pendant l’entraînement. La fenêtre d’entraînement se ferme au début du combat.
+
 ## [1.4.0] - 2026-12-18
 
 ### Added

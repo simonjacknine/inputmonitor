@@ -62,7 +62,7 @@ local diagramOptions = { keyboard = "showKeyboardDiagram", mouse = "showMouseDia
 local filterOptions = { keyboard = "keyboardFilter", mouse = "mouseFilter", controller = "controllerFilter" }
 local anchorOptions = { keyboard = "keyboardAnchor", mouse = "mouseAnchor", controller = "controllerAnchor", text = "scrollAnchor" }
 local captions, heldInputs, filterCategory
-local profiles, profileCategory, visibility, visibilityCategory, diagnostics
+local profiles, profileCategory, visibility, visibilityCategory, diagnostics, sessions
 local activeTexts, freeTexts = {}, {}
 local db, overlay, scrollLayer, category, board, positions
 local displayFrames = {}
@@ -78,7 +78,7 @@ inputFrame:RegisterEvent("ADDON_LOADED")
 
 local function usesDevice(device)
     return not db.hidden and db[deviceOptions[device]]
-        and (diagnostics.open or (db.showScrollingText and db[filterOptions[device]] ~= "none")
+        and (diagnostics.open or sessions:Listening() or (db.showScrollingText and db[filterOptions[device]] ~= "none")
             or (db.showDeviceOverlay and db[diagramOptions[device]]))
 end
 
@@ -240,6 +240,7 @@ local function clearUnusedInputs()
     for device, inputs in pairs(trackedInputs) do
         if not usesDevice(device) then
             clearInputs(inputs)
+            if device == "controller" and sessions.connected then sessions:Forget(device) end
             visibility:Forget(device)
             board:Clear(device)
         end
@@ -262,6 +263,7 @@ local wasFocused = false
 local function checkKeyboardFocus()
     local focused = GetCurrentKeyBoardFocus() ~= nil
     if diagnostics.open then diagnostics:Focus(focused) end
+    if sessions:Listening() then sessions:Focus(focused) end
     if focused and not wasFocused then
         clearInputs(keyboard)
         board:Clear("keyboard")
@@ -277,6 +279,7 @@ local function checkVisibility(now, focused, pressed)
 end
 
 local function releaseInput(device, id)
+    if sessions:Listening() then sessions:Release(device, id) end
     if diagnostics.open then
         local input = heldInputs[device][id]
         local suppressed = input and not input.combined and not captions:AllowSingle(input)
@@ -311,6 +314,7 @@ end
 
 local function displayInput(device, id, label, momentary)
     if not overlay:IsVisible() then return end
+    if sessions:Listening() then sessions:Press(device, id, momentary) end
     if visibility.dynamic then checkVisibility(GetTime(), wasFocused, device) end
     local reason
     if not visibility.allowed then
@@ -398,6 +402,7 @@ end
 
 local function clearController()
     clearInputs(controller)
+    sessions:Forget("controller")
     visibility:Forget("controller")
     if diagnostics.open then diagnostics:Forget("controller") end
     board:Clear("controller")
@@ -421,6 +426,7 @@ local function sampleController()
             detectedStyle = playstation and "playstation" or "xbox"
             applyControllerStyle()
         end
+        sessions:Connect()
         if diagnostics.open then diagnostics:ReadPad(padID, pad) end
         for i = 1, pad.buttons and (pad.buttonCount or 0) or 0 do
             if pad.buttons[i] then
@@ -624,7 +630,11 @@ end
 
 local function setDeviceEnabled(device, enabled)
     db[deviceOptions[device]] = enabled
-    if not enabled then
+    if enabled then
+        sessions:Sync()
+        if sessions.training then sessions.training:ClearAttempt() end
+    else
+        sessions:Forget(device)
         clearHeldInputs(device)
         visibility:Forget(device)
         if diagnostics.open then diagnostics:Forget(device) end
@@ -652,6 +662,7 @@ end
 local function setEnabled(enabled)
     db.hidden = not enabled
     if not enabled then
+        sessions:PauseTools()
         diagnostics:Close()
         positions:StopEditing()
         addon.CloseDisplayTools()
@@ -671,6 +682,7 @@ local function clearLiveInputs()
     positions:StopEditing()
     for device, inputs in pairs(trackedInputs) do
         clearInputs(inputs)
+        sessions:Forget(device)
         visibility:Forget(device)
         board:Clear(device)
     end
@@ -687,6 +699,11 @@ local function createOverlay()
     local keyboardLayout = db.keyboardLayout == "auto" and addon.DefaultKeyboard or db.keyboardLayout
     local controllerStyle, controllerGraphic = controllerAppearance()
     board = addon.CreateDeviceBoard(displayFrames, keyboardLayout, controllerStyle, controllerGraphic, db.mouseSkin)
+    sessions = addon.CreateSessions(db, board, function()
+        updateInputListeners()
+        clearUnusedInputs()
+        updateOverlayLayout()
+    end)
     board.controllerStyle, board.controllerGraphic = controllerStyle, controllerGraphic
     board:SetKeyboardTheme(db.keyboardTheme)
     board:SetTenkeyless(db.keyboardTKL)
@@ -734,6 +751,7 @@ local function createOverlay()
         positions:Update()
         if not hasOutput() then return end
         local now, focused = GetTime(), checkKeyboardFocus()
+        if sessions.dirty then sessions:UpdateHeat(now) end
         elapsed = elapsed + delta
         if elapsed >= SAMPLE_INTERVAL then
             elapsed = elapsed % SAMPLE_INTERVAL
@@ -1160,6 +1178,10 @@ local function registerOptions()
     addDisplayControls("visibility", visibilityCategory, visibilityLayout)
     layout:AddInitializer(CreateSettingsButtonInitializer("InputMonitor", L.diagnostics,
         function() diagnostics:Toggle() end, L.diagnosticHint, false))
+    layout:AddInitializer(CreateSettingsButtonInitializer("InputMonitor", L.statistics,
+        function() addon.ToggleStatistics(sessions) end, L.statisticsHint, false))
+    layout:AddInitializer(CreateSettingsButtonInitializer("InputMonitor", L.training,
+        function() addon.ToggleTraining(sessions) end, L.trainingHint, false))
     Settings.RegisterAddOnCategory(category)
 end
 
@@ -1200,6 +1222,7 @@ end
 
 local function leaveProfile()
     addon.CloseDisplayTools()
+    sessions:PauseTools()
     diagnostics:Close()
     clearLiveInputs()
 end
@@ -1293,6 +1316,14 @@ SlashCmdList.INPUTMONITOR = function(message)
         if not InCombatLockdown() then Settings.OpenToCategory(visibilityCategory:GetID()) end
     elseif command == "debug" then
         diagnostics:Toggle()
+    elseif command == "stats" then
+        if argument == "stop" or argument == "pause" then
+            sessions:SetRunning(false)
+        elseif argument == "" then
+            addon.ToggleStatistics(sessions)
+        end
+    elseif command == "train" then
+        addon.ToggleTraining(sessions)
     elseif command == "filters" then
         if not InCombatLockdown() then Settings.OpenToCategory(filterCategory:GetID()) end
     elseif command == "preview" then
@@ -1358,6 +1389,6 @@ SlashCmdList.INPUTMONITOR = function(message)
             print("|cffffd100InputMonitor|r  /inputmonitor cursor fixed · bottomright · bottomleft · topright · topleft")
         end
     else
-        print("|cffffd100InputMonitor|r  /inputmonitor · profiles · visibility · debug · filters · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
+        print("|cffffd100InputMonitor|r  /inputmonitor · profiles · visibility · stats · train · debug · filters · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
     end
 end
