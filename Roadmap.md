@@ -114,7 +114,7 @@ Eingaben vollständig zwischen zwei Bildern können bei beiden Verfahren fehlen.
 ## Fortlaufende Prüfungen
 
 - [x] Am 30.12.2026 die GitHub-No-Reply-Adressen für Autor und Committer in allen Branches und Tags geprüft. Die Dokumentation verweist auf die jeweiligen Versions-Tags. Alle zehn Releases und 18 Release-Dateien wurden abgeglichen.
-- [ ] Die verbliebenen Verweise geschlossener Pull Requests und zwischengespeicherte Git-Objekte mit GitHub Support klären. Die Aufbewahrung der lokalen Sicherungen festlegen.
+- [ ] Offene Fragen zu früheren Repository-Daten mit GitHub Support klären und eine Aufbewahrungsfrist für lokale Sicherungen festlegen.
 - [ ] Im Spiel bei 30, 60 und 144 FPS kurze Eingaben, Lesbarkeit und CPU-Zeit prüfen. Simulation und Spielmessungen getrennt dokumentieren.
 - [ ] Eingabeerkennung, Text und Einstellungen schrittweise aus `Core.lua` auslagern. Ladefolge, bestehende Einstellungen und die unterstützten Clients bei jedem Schritt prüfen.
 
