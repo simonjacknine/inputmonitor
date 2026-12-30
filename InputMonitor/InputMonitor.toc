@@ -26,5 +26,7 @@ Sessions.lua
 SessionPanel.lua
 Training.lua
 Positions.lua
+ProfileTransfer.lua
+ProfileTools.lua
 Core.lua
 GazetteProvider.lua

@@ -38,18 +38,29 @@ local function summary(data)
 end
 
 local function persist(self)
-    InputMonitorSessions = #self.saved > 0 and self.saved or nil
+    -- Older installations may have more than 20 valid saves. Only the
+    -- first 20 participate in comparisons. Keep the rest until confirmed.
+    local archive = self.saved
+    if #self.overflow>0 then
+        archive = {unpack(self.saved)}
+        for _,item in ipairs(self.overflow) do archive[#archive+1]=item end
+    end
+    InputMonitorSessions = #archive > 0 and archive or nil
 end
 
 function addon.CreateSessions(db, board, changed)
     local self = setmetatable({
-        db=db, board=board, changed=changed, saved={}, since={}, limit=MAX_SAVES,
+        db=db, board=board, changed=changed, saved={}, overflow={}, since={}, limit=MAX_SAVES,
         running=false, focused=false, connected=false, heat=false,
     }, Sessions)
     if type(InputMonitorSessions) == "table" then
         for _, entry in ipairs(InputMonitorSessions) do
             local item = summary(entry)
-            if item then self.saved[#self.saved+1] = item end
+            if item then
+                -- Entries are stored newest first. Invalid rows do not use a slot.
+                local list = #self.saved < MAX_SAVES and self.saved or self.overflow
+                list[#list+1] = item
+            end
         end
     end
     persist(self)
@@ -100,6 +111,7 @@ function Sessions:Focus(focused)
     self.focused = focused
     if focused then self:CancelHeld() end
     if self.training then self.training:ClearAttempt() end
+    self:UpdateIndicator()
     self:Sync()
 end
 
@@ -126,6 +138,7 @@ function Sessions:SetRunning(on)
     self:CancelHeld()
     if not on and self.dirty then self:SetHeat(true) end
     self:Sync()
+    self:UpdateIndicator()
     self.changed()
 end
 
@@ -147,6 +160,7 @@ function Sessions:Reset()
     self:CancelHeld()
     self.live, self.keys, self.combos = totals(), {}, {}
     self.unsaved, self.top = false, nil
+    self.previous = nil
     if self.heat then self:SetHeat(true) end
 end
 
@@ -164,14 +178,21 @@ function Sessions:Save()
 end
 
 function Sessions:Delete(index)
-    if index and self.saved[index] then table.remove(self.saved,index) end
+    if not (index and self.saved[index]) then return end
+    table.remove(self.saved,index)
+    if #self.overflow>0 then self.saved[MAX_SAVES]=table.remove(self.overflow,1) end
+    persist(self)
+end
+
+function Sessions:TrimArchive()
+    self.overflow = {}
     persist(self)
 end
 
 function Sessions:DeleteAll()
     self:Reset()
     self.saved = {}
-    persist(self)
+    self:TrimArchive()
 end
 
 -- Resolve a shortcut only at the first release after a new press. This
@@ -202,7 +223,7 @@ end
 function Sessions:Press(device, id, momentary)
     if self.focused or momentary or (device=="controller" and id:find("Stick",1,true)) then return end
     if device=="mouse" and (id=="LeftButton" or id=="RightButton" or id=="Button1" or id=="Button2")
-        and (mouseOver(self.panel) or mouseOver(self.trainer)
+        and (mouseOver(self.panel) or mouseOver(self.trainer) or mouseOver(self.indicator)
         or mouseOver(SettingsPanel) or mouseOver(InputMonitorDiagnostics) or mouseOver(InputMonitorPreview)) then return end
     local token = addon.InputToken(id)
     if self.training then self.training:Press(device,id,token) end
@@ -253,8 +274,25 @@ function Sessions:Top()
 end
 
 function Sessions:PauseTools()
-    if self.panel then self.panel:Hide() end
-    if self.trainer then self.trainer:Hide() end
+    addon.CloseTool(self.panel)
+    addon.CloseTool(self.trainer)
     self:SetRunning(false)
     if self.heat then self:SetHeat(false) end
+end
+
+function Sessions:LeaveProfile()
+    self:PauseTools()
+    -- Keep only unsaved totals for an explicit handover. Never carry key
+    -- frequencies, names of shortcuts or partially pressed keys across.
+    local previous = self.unsaved and self:Report() or self.previous
+    self:Reset()
+    self.previous = previous
+end
+
+function Sessions:UpdateIndicator()
+    if self.running and not self.indicator then
+        self.indicator = addon.CreateRecordingButton(self)
+    end
+    if self.indicator then self.indicator:SetShown(self.running and not self.focused) end
+    if self.training then self.training.notice:SetShown(self.running) end
 end

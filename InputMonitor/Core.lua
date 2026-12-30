@@ -143,7 +143,9 @@ local function recycleText(entry)
         end
     end
     entry.font:Hide()
+    entry.font:SetText("")
     entry.backdrop:Hide()
+    entry.label, entry.stamp, entry.count = nil, nil, nil
     entry.identity, entry.sources, entry.pendingHold = nil, nil, nil
     freeTexts[#freeTexts + 1] = entry
     if #previews == 0 and #activeTexts == 0 then scrollLayout:ResetBounds() end
@@ -176,7 +178,7 @@ local function acquireText(device, label, held)
 end
 
 local function caption(entry)
-    local stamp = db.historyMode and db.historyTime and entry.stamp.."  " or ""
+    local stamp = db.historyMode and not scrollLayout.bar and db.historyTime and entry.stamp.."  " or ""
     return stamp .. entry.label .. (entry.count > 1 and " × " .. entry.count or "")
 end
 
@@ -206,6 +208,8 @@ end
 local function scrollText(device, label, identity, sources, pendingHold)
     if not scrollLayer:IsVisible() then return end
     local now = GetTime()
+    local duplicate = scrollLayout:Duplicate(activeTexts,identity)
+    if duplicate then releaseText(duplicate) end
     local prior = activeTexts[#activeTexts]
     local entry
     if db.mergeRepeats and prior and prior.identity == identity
@@ -215,14 +219,14 @@ local function scrollText(device, label, identity, sources, pendingHold)
         entry.count = entry.count + 1
         if pendingHold then pendingHold.merged = true end
     else
-        local limit = db.historyMode and db.historyLines or MAX_SCROLL_TEXTS
+        local limit = db.historyMode and addon.HistoryLimit(db) or MAX_SCROLL_TEXTS
         if #activeTexts >= limit then releaseText(1) end
         entry = acquireText(device, label)
         entry.count = 1
         activeTexts[#activeTexts + 1] = entry
     end
     entry.identity, entry.label = identity, label
-    entry.stamp = db.historyMode and date("%H:%M:%S") or ""
+    entry.stamp = db.historyMode and not scrollLayout.bar and date("%H:%M:%S") or ""
     entry.font:SetText(caption(entry))
     scrollLayout:Add(entry, false)
     entry.started, entry.duration = now, db.fadeDuration
@@ -261,18 +265,29 @@ end
 -- A release or mouse click can arrive before the next polling interval.
 local wasFocused = false
 local function checkKeyboardFocus()
-    local focused = GetCurrentKeyBoardFocus() ~= nil
+    local focus = GetCurrentKeyBoardFocus()
+    local focused = focus ~= nil
     if diagnostics.open then diagnostics:Focus(focused) end
     if sessions:Listening() then sessions:Focus(focused) end
+    local private = focused and db.chatRule == "hide"
+    addon.SetPrivateFocus(private,focus)
+    if private and positions:IsEditing() then positions:StopEditing() end
+    if focused ~= wasFocused and visibility:Update(GetTime(),focused) then updateOverlayLayout() end
     if focused and not wasFocused then
         clearInputs(keyboard)
         board:Clear("keyboard")
-        clearHeldInputs("keyboard")
-        removeDeviceTexts("keyboard")
+        if scrollLayout.bar then
+            clearHeldInputs()
+            for i = #activeTexts, 1, -1 do releaseText(i) end
+        else
+            clearHeldInputs("keyboard")
+            removeDeviceTexts("keyboard")
+        end
     end
     wasFocused = focused
     return focused
 end
+addon.CheckFocus=checkKeyboardFocus
 
 local function checkVisibility(now, focused, pressed)
     if visibility:Update(now, focused, pressed) then updateOverlayLayout() end
@@ -321,7 +336,8 @@ local function displayInput(device, id, label, momentary)
         reason = "hidden"
     else
         if db.showDeviceOverlay and db[diagramOptions[device]] then board:Press(device, id, momentary) end
-        if db.showScrollingText then reason = captions:Press(device, id, label, momentary)
+        if scrollLayout.bar and wasFocused then reason = "hidden"
+        elseif db.showScrollingText then reason = captions:Press(device, id, label, momentary)
         else reason = "textOff" end
     end
     if diagnostics.open then diagnostics:Press(device, id, reason, momentary) end
@@ -662,6 +678,7 @@ end
 local function setEnabled(enabled)
     db.hidden = not enabled
     if not enabled then
+        profiles:Close()
         sessions:PauseTools()
         diagnostics:Close()
         positions:StopEditing()
@@ -704,6 +721,7 @@ local function createOverlay()
         clearUnusedInputs()
         updateOverlayLayout()
     end)
+    addon.BindProfileTools(profiles,db,sessions)
     board.controllerStyle, board.controllerGraphic = controllerStyle, controllerGraphic
     board:SetKeyboardTheme(db.keyboardTheme)
     board:SetTenkeyless(db.keyboardTKL)
@@ -720,6 +738,12 @@ local function createOverlay()
         settings[anchorOptions[kind]]:SetValue("fixed")
     end, displayWheel)
     overlay:SetScript("OnHide", clearLiveInputs)
+    -- Tools can be open even with every input source disabled.
+    inputFrame:SetScript("OnUpdate",function()
+        if not overlay:IsVisible() and (sessions:Listening() or addon.HasOpenTools()) then
+            checkKeyboardFocus()
+        end
+    end)
     local menuVisible = false
     local function refreshMenuLayers()
         local showingMenu = (SettingsPanel and SettingsPanel:IsVisible())
@@ -748,9 +772,9 @@ local function createOverlay()
         if GameMenuFrame and gameMenu ~= GameMenuFrame then
             gameMenu = watchMenu(GameMenuFrame)
         end
+        local now, focused = GetTime(), checkKeyboardFocus()
         positions:Update()
         if not hasOutput() then return end
-        local now, focused = GetTime(), checkKeyboardFocus()
         if sessions.dirty then sessions:UpdateHeat(now) end
         elapsed = elapsed + delta
         if elapsed >= SAMPLE_INTERVAL then
@@ -935,12 +959,12 @@ local function changeDisplayOption(spec, value)
     if db[key] == value then return end
     db[key] = value
     if spec.page == "scroll" then
-        if key == "historyMode" then
+        if key == "historyMode" or (key=="historyBar" and db.historyMode) then
             clearHeldInputs()
             for i = #activeTexts, 1, -1 do releaseText(i) end
         end
         if db.historyMode then
-            while #activeTexts > db.historyLines do releaseText(1) end
+            while #activeTexts > addon.HistoryLimit(db) do releaseText(1) end
         end
         refreshScrollStyle()
         scrollLayout:Configure(db, directions[db.direction])
@@ -957,6 +981,7 @@ local function changeDisplayOption(spec, value)
         end
     elseif spec.page == "visibility" then
         visibility:Configure()
+        checkKeyboardFocus()
         updateOverlayLayout()
     elseif spec.page == "mouse" then
         board:Style("mouse")
@@ -1221,8 +1246,9 @@ local function initializeSettings()
 end
 
 local function leaveProfile()
+    profiles:Close()
     addon.CloseDisplayTools()
-    sessions:PauseTools()
+    sessions:LeaveProfile()
     diagnostics:Close()
     clearLiveInputs()
 end
@@ -1312,6 +1338,10 @@ SlashCmdList.INPUTMONITOR = function(message)
         if not InCombatLockdown() then Settings.OpenToCategory(category:GetID()) end
     elseif command == "profiles" then
         if not InCombatLockdown() then Settings.OpenToCategory(profileCategory:GetID()) end
+    elseif command == "privacy" then
+        profiles:Open("privacy")
+    elseif command == "export" or command == "import" then
+        profiles:Open(command.."Profile")
     elseif command == "visibility" then
         if not InCombatLockdown() then Settings.OpenToCategory(visibilityCategory:GetID()) end
     elseif command == "debug" then
@@ -1389,6 +1419,6 @@ SlashCmdList.INPUTMONITOR = function(message)
             print("|cffffd100InputMonitor|r  /inputmonitor cursor fixed · bottomright · bottomleft · topright · topleft")
         end
     else
-        print("|cffffd100InputMonitor|r  /inputmonitor · profiles · visibility · stats · train · debug · filters · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
+        print("|cffffd100InputMonitor|r  /inputmonitor · profiles · privacy · export · import · visibility · stats · train · debug · filters · preview · keys Q W E · pos mouse 400 300 · place [keyboard|mouse|controller|text] · lock · show · hide · alpha 0–100 · cursor · reset")
     end
 end

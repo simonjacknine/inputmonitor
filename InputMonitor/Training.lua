@@ -40,8 +40,8 @@ local function validTarget(board, text)
 end
 
 local function createTrainer(s)
-    local f = addon.CreateToolPanel("InputMonitorTraining")
-    f:SetSize(520,239)
+    local f = addon.CreateToolPanel("InputMonitorTraining", true)
+    f:SetSize(520,265)
     f:SetPoint("TOP",UIParent,"TOP",0,-70)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
@@ -59,6 +59,9 @@ local function createTrainer(s)
     f.feedback=label(89,"GameFontHighlight")
     f.score=label(121,"GameFontHighlightSmall")
     label(199,"GameFontHighlightSmall"):SetText(L.trainingHint)
+    f.notice=label(233,"GameFontNormalSmall")
+    f.notice:SetText(tr("Statistics include this practice.", "Die laufende Statistik zählt diese Übung mit.",
+        "Cette séance est incluse dans les statistiques.", "Las estadísticas incluyen esta práctica."))
 
     function f:Feedback(state, detail)
         self.state=state
@@ -143,32 +146,37 @@ local function createTrainer(s)
     f.custom=button(f,custom,88,-151,344,function()
         addon.EditValue(custom,"CTRL+Q  ·  SHIFT+M4  ·  PAD1+PAD2",f.target,function(value)
             local target=validTarget(s.board,value)
-            if not target or #target>40 or not f:IsVisible() then return false end
+            -- The editor itself can suspend the trainer during text entry.
+            if not target or #target>40 or s.training~=f then return false end
             f:SetTarget(target)
             return true
         end)
     end)
     button(f,"×",479,-8,30,function() f:Hide() end)
-    f:SetScript("OnHide",function()
-        f:StopMovingOrSizing()
+    function f.finish()
         s.training=nil
         f.hits,f.misses=0,0
         f:SetTarget(presets[1])
         s.changed()
+    end
+    f:SetScript("OnHide",function()
+        f:StopMovingOrSizing()
+        if not f.suspended then f.finish() end
     end)
     return f
 end
 
 function addon.ToggleTraining(s)
-    if s.training then s.training:Hide(); return end
+    if s.training then addon.CloseTool(s.training); return end
     if InCombatLockdown() or s.db.hidden then return end
-    if s.panel then s.panel:Hide() end
+    addon.CloseTool(s.panel)
     s.trainer=s.trainer or createTrainer(s)
     s:Focus(GetCurrentKeyBoardFocus()~=nil)
     local f=s.trainer
     f.hits,f.misses,f.index=0,0,1
     f:SetTarget(presets[1])
     s.training=f
+    f.notice:SetShown(s.running)
     f:Show()
     s.changed()
 end

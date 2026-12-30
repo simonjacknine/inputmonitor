@@ -45,6 +45,16 @@ def read_changelog(release):
     text = (release.get('body') or '').strip()
     if not text:
         raise PublishError('Add player-facing notes to the GitHub release before publishing.')
+    tag = release['tagName']
+    version, _ = release_tag_parts(tag)
+    if tuple(map(int, version.removesuffix('-hotfix').split('.'))) >= (1, 6, 0):
+        url = f'https://github.com/simonjacknine/inputmonitor/blob/{tag}/PRIVACY.md'
+        if url not in text:
+            text += ('\n\n### Privacy\n\n'
+                     'InputMonitor processes inputs locally. Statistics are off by default. '
+                     'Saving a session keeps totals and a timestamp on this computer. '
+                     'Use `/inputmonitor privacy` to manage or erase local data. '
+                     f'[Privacy notice]({url})')
     return text
 
 

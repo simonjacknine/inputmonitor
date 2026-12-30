@@ -51,20 +51,77 @@ local confirmOne = tr("Delete saved session B?","Gespeicherte Sitzung B löschen
 local confirmAll = tr("Delete current and all saved statistics?","Aktuelle und alle gespeicherten Statistiken löschen?",
     "Effacer les statistiques actuelles et enregistrées ?","¿Borrar todas las estadísticas actuales y guardadas?")
 local delete = tr("Delete","Löschen","Supprimer","Borrar")
+local newSession = tr("New session","Neue Sitzung","Nouvelle session","Nueva sesión")
+local resumeTotals = tr("Resume totals","Summen fortsetzen","Reprendre les totaux","Retomar totales")
+local previousHint = tr("Only unsaved totals remain from the previous profile. Resume them or start a new session.",
+    "Vom letzten Profil sind nur ungespeicherte Summen übrig. Fortsetzen oder neu starten.",
+    "Seuls les totaux non enregistrés du profil précédent restent. Reprenez-les ou recommencez.",
+    "Solo quedan los totales sin guardar del perfil anterior. Retómalos o empieza de nuevo.")
+local discard = tr("Discard the previous totals and start a new session?",
+    "Vorherige Summen verwerfen und neue Sitzung starten?",
+    "Supprimer les anciens totaux et démarrer une session ?","¿Borrar los totales anteriores e iniciar otra sesión?")
+local trim = tr("Clean up (%d)","Bereinigen (%d)","Nettoyer (%d)","Limpiar (%d)")
+local trimQuestion = tr("Delete the %d oldest saved sessions? The 20 most recent saves will remain.",
+    "Die %d ältesten gespeicherten Sitzungen löschen? Die 20 neuesten bleiben erhalten.",
+    "Supprimer les %d sessions les plus anciennes ? Les 20 dernières seront conservées.",
+    "¿Borrar las %d sesiones más antiguas? Se conservarán las 20 más recientes.")
+local recording = tr("Recording inputs","Messung läuft","Mesure en cours","Medición en curso")
+
+function addon.CreateRecordingButton(s)
+    local button=CreateFrame("Button","InputMonitorRecording",UIParent,"UIPanelButtonTemplate")
+    button:SetSize(270,24)
+    button:SetPoint("TOP",UIParent,"TOP",0,-18)
+    button:SetFrameStrata("HIGH")
+    button:SetText("|cff7ce5bb"..recording.."|r  ·  "..pause)
+    button:SetScript("OnClick",function()
+        s:SetRunning(false)
+        if s.panel and s.panel:IsVisible() then s.panel:Refresh() end
+    end)
+    return button
+end
+
+-- A popup must not retain an archive row or a pending action once closed.
+local popupKey = "INPUTMONITOR_CONFIRM_ACTION"
+local pending
+function addon.CancelConfirmation(owner)
+    if pending and (not owner or pending.owner == owner) then
+        local frame=pending.frame
+        pending = nil
+        if frame then frame:Hide() end
+    end
+end
+
+function addon.ConfirmAction(owner,question,label,action)
+    if InCombatLockdown() then return end
+    addon.CancelConfirmation()
+    local dialog = {text=question,button1=label,button2=CANCEL,timeout=0,whileDead=true,hideOnEscape=true}
+    pending = {dialog=dialog, owner=owner, action=action}
+    function dialog.OnAccept()
+        if not pending or pending.dialog~=dialog then return end
+        local request=pending
+        pending=nil
+        if request.owner:IsVisible() and not InCombatLockdown() then request.action() end
+    end
+    function dialog.OnCancel()
+        if pending and pending.dialog==dialog then pending=nil end
+    end
+    dialog.OnHide=dialog.OnCancel
+    StaticPopupDialogs[popupKey]=dialog
+    pending.frame=StaticPopup_Show(popupKey)
+end
 
 local function timeLabel(seconds)
     return ("%02d:%02d:%02d"):format(math.floor(seconds/3600),math.floor(seconds/60)%60,math.floor(seconds)%60)
 end
 
 local function createPanel(s)
-    local f = addon.CreateToolPanel("InputMonitorStats")
+    local f = addon.CreateToolPanel("InputMonitorStats", true)
     f:SetSize(744,444)
     f:SetPoint("CENTER")
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart",function() f:StartMoving() end)
     f:SetScript("OnDragStop",function() f:StopMovingOrSizing() end)
-    f:SetScript("OnHide",function() f:StopMovingOrSizing() end)
     local function text(x,y,width,style,justify)
         local font = f:CreateFontString(nil,"OVERLAY",style or "GameFontHighlightSmall")
         font:SetPoint("TOPLEFT",f,"TOPLEFT",x,-y)
@@ -93,6 +150,7 @@ local function createPanel(s)
         text(x+10,102,18,"GameFontNormal"):SetText(letter)
         side.title = text(x+59,102,250,"GameFontHighlight","CENTER")
         local function cycle(step)
+            addon.CancelConfirmation(f)
             local n=#s.saved
             if n==0 then return end
             repeat
@@ -136,21 +194,20 @@ local function createPanel(s)
         side.chords:SetText(data and combinations.."   "..data.chords or "")
     end
 
-    local function confirm(question, action)
-        if InCombatLockdown() then return end
-        local key="INPUTMONITOR_CLEAR_STATISTICS"
-        StaticPopupDialogs[key] = {
-            text=question,button1=delete,button2=CANCEL,timeout=0,whileDead=true,hideOnEscape=true,
-            OnAccept=function()
-                if not f:IsVisible() or InCombatLockdown() then return end
-                action()
-                f:ResetComparison()
-                f:Refresh()
-            end,
-        }
-        StaticPopup_Show(key)
+    local function confirm(question, action, label)
+        addon.ConfirmAction(f,question,label or delete,function()
+            action()
+            f:ResetComparison()
+            f:Refresh()
+        end)
     end
     f.record=button(start,16,49,139,function()
+        if s.previous then
+            confirm(discard,function()
+                if not s.db.hidden then s:Reset(); s:SetRunning(true) end
+            end,newSession)
+            return
+        end
         s:SetRunning(not s.running)
         f.messageUntil=nil
         f.left.index=0
@@ -165,6 +222,13 @@ local function createPanel(s)
             f:Refresh()
             f:Message(saved)
         else f:Message(#s.saved>=s.limit and full or needInput) end
+    end)
+    f.resumeTotals=button(resumeTotals,297,49,154,function()
+        if not s.previous or s.db.hidden then return end
+        s.live,s.previous,s.unsaved=s.previous,nil,true
+        s:SetRunning(true)
+        f:ResetComparison()
+        f:Refresh()
     end)
     f.heat=button(heat,456,49,132,function()
         s:SetHeat(not s.heat)
@@ -182,7 +246,15 @@ local function createPanel(s)
     f.top={}
     for i=1,3 do f.top[i]=text(18+(i-1)*238,318,228,"GameFontHighlight") end
     f.hint=text(18,350,708)
-    f.capacity=text(18,401,165,"GameFontNormalSmall")
+    f.capacity=text(18,401,145,"GameFontNormalSmall")
+    f.trim=button("",164,393,138,function()
+        local count=#s.overflow
+        if count>0 then
+            confirm(trimQuestion:format(count),function()
+                if #s.overflow==count then s:TrimArchive() end
+            end)
+        end
+    end)
     f.deleteOne=button(tr("Delete B","B löschen","Supprimer B","Borrar B"),310,393,150,function()
         local index=f.right.index
         local item=s.saved[index]
@@ -194,6 +266,7 @@ local function createPanel(s)
         470,393,256,function() confirm(confirmAll,function() s:DeleteAll() end) end)
 
     function f:ResetComparison()
+        addon.CancelConfirmation(f)
         self.messageUntil=nil
         self.left.index=0
         self.right.index=#s.saved>0 and 1 or 0
@@ -204,10 +277,15 @@ local function createPanel(s)
     end
     function f:Refresh()
         self.status:SetText(s.db.hidden and disabled or s.running and (s.focused and focus or "|cff7ce5bb"..running.."|r") or paused)
-        self.record:SetText(s.running and pause or (next(s.keys) or s.live.mouse.count>0 or s.live.controller.count>0) and resume or start)
+        self.record:SetText(s.previous and newSession or s.running and pause or
+            (s.live.keyboard.count>0 or s.live.mouse.count>0 or s.live.controller.count>0) and resume or start)
+        self.save:SetShown(not s.previous)
+        self.resumeTotals:SetShown(s.previous~=nil)
         self.heat:SetText((s.heat and "|cff7ce5bb+ " or "")..heat..(s.heat and "|r" or ""))
         self.deleteOne:SetShown(#s.saved>0)
-        self.capacity:SetText(("%s  %d / %d"):format(archive,#s.saved,s.limit))
+        self.capacity:SetText(("%s  %d / %d"):format(archive,#s.saved+#s.overflow,s.limit))
+        self.trim:SetShown(#s.overflow>0)
+        self.trim:SetText(trim:format(#s.overflow))
         local live = s:Report()
         showSide(self.left,live)
         showSide(self.right,live)
@@ -215,8 +293,23 @@ local function createPanel(s)
             local item = s:Top()[i]
             label:SetText(item and ("|cff71d4ff%d ×|r  %s"):format(item.count,item.key) or "–")
         end
-        if GetTime()>=(self.messageUntil or 0) then self.hint:SetText(s.running and privacy or notStarted) end
+        if GetTime()>=(self.messageUntil or 0) then
+            self.hint:SetText(s.previous and previousHint or s.running and privacy or notStarted)
+        end
     end
+    f:SetScript("OnHide",function()
+        f:StopMovingOrSizing()
+        addon.CancelConfirmation(f)
+        for _,label in ipairs(f.top) do label:SetText("") end
+        for _,side in ipairs({f.left,f.right}) do
+            side.title:SetText("")
+            side.chords:SetText("")
+            for _,fields in ipairs(side.rows) do
+                for i=2,#fields do fields[i]:SetText("") end
+            end
+        end
+    end)
+    f:HookScript("OnShow",function() if f:IsVisible() then f:Refresh() end end)
     local elapsed=0
     f:SetScript("OnUpdate",function(_,dt)
         elapsed=elapsed+dt
@@ -226,11 +319,10 @@ local function createPanel(s)
 end
 
 function addon.ToggleStatistics(s)
-    if s.panel and s.panel:IsVisible() then s.panel:Hide(); return end
+    if s.panel and (s.panel:IsVisible() or s.panel.suspended) then addon.CloseTool(s.panel); return end
     if InCombatLockdown() then return end
-    if s.trainer then s.trainer:Hide() end
+    addon.CloseTool(s.trainer)
     s.panel = s.panel or createPanel(s)
     s.panel:ResetComparison()
-    s.panel:Refresh()
     s.panel:Show()
 end
