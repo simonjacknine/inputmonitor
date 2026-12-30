@@ -1,6 +1,6 @@
 # Input Monitor – Roadmap
 
-**Stand 22.12.2026** · Veröffentlicht [1.5.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.5.0) · Spieltests offen · Nächstes Ziel **1.6.0**
+**Stand 30.12.2026** · Veröffentlicht [1.5.0](https://github.com/simonjacknine/inputmonitor/releases/tag/v1.5.0) · Spieltests offen · Nächstes Ziel **1.6.0**
 
 Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Code, Tests und Versionshinweisen ab. Ein Häkchen bei einer Funktion bedeutet, dass sie umgesetzt und lokal geprüft ist. Spieltests und Veröffentlichungen haben eigene Einträge.
 
@@ -91,7 +91,8 @@ Eingaben vollständig zwischen zwei Bildern können bei beiden Verfahren fehlen.
 
 ## Fortlaufende Prüfungen
 
+- [x] Am 30.12.2026 die GitHub-No-Reply-Adressen für Autor und Committer in allen Branches und Tags geprüft. Die Dokumentation verweist auf die jeweiligen Versions-Tags. Alle zehn Releases und 18 Release-Dateien wurden abgeglichen.
 - [ ] Im Spiel bei 30, 60 und 144 FPS kurze Eingaben, Lesbarkeit und CPU-Zeit prüfen. Simulation und Spielmessungen getrennt dokumentieren.
 - [ ] Eingabeerkennung, Text und Einstellungen schrittweise aus `Core.lua` auslagern. Ladefolge, bestehende Einstellungen und die unterstützten Clients bei jedem Schritt prüfen.
 
-Der [frühere Plan bis 1.2.0](https://github.com/simonjacknine/inputmonitor/blob/6464df5/Roadmap.md) und das [Prüfprotokoll zu 1.1.4](docs/test-1.1.4.md) dokumentieren die bisherigen Arbeiten.
+Der [frühere Plan bis 1.2.0](https://github.com/simonjacknine/inputmonitor/blob/v1.2.0/Roadmap.md) und das [Prüfprotokoll zu 1.1.4](docs/test-1.1.4.md) dokumentieren die bisherigen Arbeiten.
