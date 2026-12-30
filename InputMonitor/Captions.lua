@@ -44,24 +44,31 @@ local function tokenOrder(a, b)
     return x < y
 end
 
+local padKeys = {}
+for key in ([[PADBACK PADFORWARD PADSYSTEM PADSOCIAL PADLSHOULDER PADRSHOULDER PADLTRIGGER PADRTRIGGER
+    PADLSTICK PADRSTICK PADDUP PADDDOWN PADDLEFT PADDRIGHT LSTICKLEFT LSTICKRIGHT LSTICKUP LSTICKDOWN
+    RSTICKLEFT RSTICKRIGHT RSTICKUP RSTICKDOWN]]):gmatch("%S+") do padKeys[key]=true end
+
 local function validToken(key, device)
     if #key > 32 or key:find("[%c%s|+]") then return false end
-    local mouse = mouseLabels[key] or key:match("^M[1-9]%d*$")
-    local pad = key:match("^PAD[%w_]+$") or key:match("^[LR]STICK%u+$")
+    local mouse = mouseLabels[key] or key:match("^M[1-9]%d?$")
+    local pad = padKeys[key] or key:match("^PAD[1-9]%d?$") or key:match("^PADBUTTON[1-9]%d?$")
+        or key:match("^PADPADDLE[1-9]%d?$")
     if device == "mouse" then return mouse end
     if device == "controller" then return pad or key == "STICKS" end
     if device == "keyboard" and (mouse or pad) then return false end
     if key == "STICKS" then return false end
-    return mouse or pad or key:match("^[%w_]+$") or #key == 1 or key:byte() >= 128
+    return mouse or pad or addon.IsKeyboardKey(key)
 end
 
-function addon.ParseFilterKeys(device, text)
+function addon.ParseFilterKeys(device, text, repair)
     if type(text) ~= "string" or #text > 512 then return end
     local list, selected = {}, {}
     for word in text:gmatch("%S+") do
         local key = token(word)
-        if not validToken(key, device) then return end
-        if not selected[key] then
+        if not validToken(key, device) then
+            if not repair then return end
+        elseif not selected[key] then
             list[#list+1], selected[key] = key, true
         end
     end
@@ -93,7 +100,12 @@ end
 function addon.InitCaptions(db)
     for device, default in pairs(addon.FilterDefaults) do
         local field = device.."FilterKeys"
-        db[field] = addon.ParseFilterKeys(device, db[field]) or default
+        local keys = addon.ParseFilterKeys(device, db[field], true)
+        local filter = device.."Filter"
+        if not keys and db[field]~=nil and (db[filter]=="include" or db[filter]=="exclude") then
+            db[filter]="none"
+        end
+        db[field] = keys or default
     end
     local labels = {}
     if type(db.captionLabels) == "table" then

@@ -17,8 +17,10 @@ end
 -- which also contains key frequencies, unfinished presses and chord names.
 local function summary(data)
     local result = totals()
-    if type(data) ~= "table" or type(data.date) ~= "string" or #data.date > 24
-        or not data.date:match("^[%d%-%s:]+$") then return end
+    if type(data) ~= "table" or type(data.date) ~= "string" then return end
+    local month,day,hour,minute=data.date:match("^%d%d%d%d%-(%d%d)%-(%d%d) (%d%d):(%d%d)$")
+    if not month or tonumber(month)<1 or tonumber(month)>12 or tonumber(day)<1 or tonumber(day)>31
+        or tonumber(hour)>23 or tonumber(minute)>59 then return end
     result.date = data.date
     local function valid(n)
         return type(n)=="number" and n>=0 and n<math.huge
@@ -132,7 +134,7 @@ function Sessions:Connect()
 end
 
 function Sessions:SetRunning(on)
-    if on == self.running or (on and self.db.hidden) then return end
+    if on == self.running or (on and addon.IsHidden(self.db)) then return end
     self.running = on
     self.focused = GetCurrentKeyBoardFocus() ~= nil
     self:CancelHeld()
@@ -216,15 +218,8 @@ local function chord(held)
     if keys then return addon.ParseShortcut(table.concat(keys,"+")) end
 end
 
-local function mouseOver(panel)
-    return panel and panel:IsVisible() and panel.IsMouseOver and panel:IsMouseOver()
-end
-
 function Sessions:Press(device, id, momentary)
     if self.focused or momentary or (device=="controller" and id:find("Stick",1,true)) then return end
-    if device=="mouse" and (id=="LeftButton" or id=="RightButton" or id=="Button1" or id=="Button2")
-        and (mouseOver(self.panel) or mouseOver(self.trainer) or mouseOver(self.indicator)
-        or mouseOver(SettingsPanel) or mouseOver(InputMonitorDiagnostics) or mouseOver(InputMonitorPreview)) then return end
     local token = addon.InputToken(id)
     if self.training then self.training:Press(device,id,token) end
     if not self.since[device] or self.held[device][id] then return end
