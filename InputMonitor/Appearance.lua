@@ -192,8 +192,10 @@ function addon.InitDisplayOptions(db)
     for _, spec in ipairs(options) do
         db[spec.key] = addon.DisplayValue(spec, db[spec.key])
     end
-    if type(db.customKeys) ~= "string" or not db.customKeys:match("%S") then db.customKeys = "Q W E R A S D F" end
-    db.groupX, db.groupY = tonumber(db.groupX), tonumber(db.groupY)
+    local keys = addon.CleanCustomKeys(db.customKeys)
+    if db.keyboardView=="custom" and db.customKeys~=nil and not keys then db.showKeyboardDiagram=false end
+    db.customKeys = keys or "Q W E R A S D F"
+    db.groupX, db.groupY = addon.Coordinate(db.groupX), addon.Coordinate(db.groupY)
 end
 
 function addon.ApplyFont(font, size, face, outline)

@@ -25,20 +25,31 @@ local placementOrder = { "keyboard", "mouse", "controller", "text" }
 local keys = { keyboard = "keyboardPosition", mouse = "mousePosition",
     controller = "controllerPosition", text = "scrollPosition" }
 
-local function normalizePosition(saved, legacy, allowUnits)
-    if type(saved) ~= "table" then saved = legacy end
+function addon.Coordinate(value)
+    local n=tonumber(value)
+    if n and n>-math.huge and n<math.huge then return n end
+end
+
+-- Inactive profiles do not have a board for layout-dependent defaults.
+-- Validate the stored fields now and fill missing positions on activation.
+function addon.PositionValues(saved, allowUnits)
     local mode = saved.mode or saved.cursorAnchor
     local choice = choices[mode]
     return {
-        mode = choice and (allowUnits or not choice.unit) and mode or "fixed",
-        point = points[saved.point] and saved.point or "BOTTOM",
-        relativePoint = points[saved.relativePoint] and saved.relativePoint
-            or points[saved.point] and saved.point or "BOTTOM",
-        x = tonumber(saved.x) or 0,
-        y = tonumber(saved.y) or (allowUnits and 490 or 210),
-        cursorX = tonumber(saved.cursorX),
-        cursorY = tonumber(saved.cursorY),
+        mode = choice and (allowUnits or not choice.unit) and mode or nil,
+        point = points[saved.point] and saved.point or nil,
+        relativePoint = points[saved.relativePoint] and saved.relativePoint or nil,
+        x = addon.Coordinate(saved.x), y = addon.Coordinate(saved.y),
+        cursorX = addon.Coordinate(saved.cursorX), cursorY = addon.Coordinate(saved.cursorY),
     }
+end
+
+local function normalizePosition(saved, legacy, allowUnits)
+    local p=addon.PositionValues(type(saved)=="table" and saved or legacy,allowUnits)
+    p.mode,p.point=p.mode or "fixed",p.point or "BOTTOM"
+    p.relativePoint=p.relativePoint or p.point
+    p.x,p.y=p.x or 0,p.y or (allowUnits and 490 or 210)
+    return p
 end
 
 local function offsets(point, width, height)
@@ -89,6 +100,7 @@ local function initializePositions(db, board)
     if not db.scrollPosition and not db.y then scroll.y = scrollY end
     db.scrollPosition = scroll
     db.point, db.relativePoint, db.x, db.y, db.cursorAnchor, db.devicePosition = nil, nil, nil, nil, nil, nil
+    db.mode, db.cursorX, db.cursorY = nil, nil, nil
 end
 
 local function cursorPosition()

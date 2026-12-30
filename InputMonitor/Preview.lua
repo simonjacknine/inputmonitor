@@ -16,6 +16,22 @@ local tools, editors, private = {}, {}, false
 function addon.GuardEditor(frame,...)
     editors[frame]={...}
 end
+local function mouseOver(frame)
+    return frame and frame.IsMouseOver and frame:IsVisible() and frame:IsMouseOver()
+end
+function addon.IsToolClick(button)
+    if button~="LeftButton" and button~="RightButton" and button~="Button1" and button~="Button2" then
+        return false
+    end
+    for _,frame in ipairs(tools) do
+        if mouseOver(frame) then return true end
+    end
+    for frame in pairs(editors) do
+        if mouseOver(frame) then return true end
+    end
+    return mouseOver(InputMonitorRecording) or mouseOver(InputMonitorPositionPicker)
+        or mouseOver(addon.ConfirmationFrame()) or mouseOver(SettingsPanel)
+end
 function addon.HasOpenTools()
     for _,frame in ipairs(tools) do
         if frame.suspended or frame:IsVisible() then return true end
@@ -476,7 +492,7 @@ local function createPreview(db, live, directions, applyStyle)
 end
 
 function addon.TogglePreview(db, live, directions, applyStyle, kind)
-    if InCombatLockdown() then return end
+    if InCombatLockdown() or db.profileStore.paused then return end
     if preview and (preview:IsVisible() or preview.suspended) and (not kind or preview.kind == kind) then
         addon.CloseTool(preview)
         return

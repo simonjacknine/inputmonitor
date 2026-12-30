@@ -43,33 +43,22 @@ local localFields = {
     "fadeDuration","useCustomScrollColor","scrollTextColor","scrollBackgroundColor","scrollBackgroundTransparency",
     "customKeys","groupX","groupY",
     -- Older clients stored a shared position and output selector at the root.
-    "display","point","relativePoint","x","y","cursorAnchor","mode","cursorX","cursorY",
+    "display",
 }
-local positionFields = {"point","relativePoint","x","y","mode","cursorAnchor","cursorX","cursorY"}
-local function knownValues(source, fields)
-    local result = {}
-    for _, key in ipairs(fields) do
-        local value = source[key]
-        local kind = type(value)
-        if kind=="string" or kind=="number" or kind=="boolean" then result[key]=value end
-    end
-    return result
-end
 
 local function settingsOnly(source)
-    local result = knownValues(source,localFields)
-    for _, spec in ipairs(addon.DisplayOptions) do
-        if source[spec.key]~=nil then result[spec.key]=addon.DisplayValue(spec, source[spec.key]) end
-    end
+    local result = addon.PositionValues(source,true)
+    for _,key in ipairs(localFields) do result[key]=source[key] end
+    for _,spec in ipairs(addon.DisplayOptions) do result[spec.key]=source[spec.key] end
     for _, key in ipairs({"keyboardPosition","mousePosition","controllerPosition","scrollPosition","devicePosition"}) do
-        if type(source[key])=="table" then result[key]=knownValues(source[key],positionFields) end
+        if type(source[key])=="table" then result[key]=addon.PositionValues(source[key],key=="scrollPosition") end
     end
     for device in pairs(addon.FilterDefaults) do
         local key=device.."FilterKeys"
         result[key]=source[key]
     end
     result.captionLabels=source.captionLabels
-    addon.InitCaptions(result)
+    addon.NormalizeProfile(result)
     return result
 end
 
@@ -79,12 +68,26 @@ local function replace(db, settings)
 end
 
 local function validName(name)
-    return name ~= "*" and addon.PlainCaption(name)
+    name=addon.PlainCaption(name)
+    if name and name~="*" then return name end
+end
+
+local function validCharacter(id)
+    if type(id)~="string" or #id>29 then return false end
+    local realm,player=id:match("^Player%-(%d+)%-(%x+)$")
+    return realm and #realm<=5 and #player>=8 and #player<=16
+end
+
+local function validAssignment(scope,id)
+    if scope=="characters" then return validCharacter(id) end
+    if type(id)~="string" or #id>42 then return false end
+    local guid,kind,n=id:match("^([^/]+)/(%a+)/([1-9]%d*)$")
+    return validCharacter(guid) and (kind=="spec" or kind=="index" or kind=="group") and #n<=6
 end
 
 local function characterKeys()
     local guid = UnitGUID and UnitGUID("player")
-    if (issecretvalue and issecretvalue(guid)) or type(guid) ~= "string" then return end
+    if (issecretvalue and issecretvalue(guid)) or not validCharacter(guid) then return end
     local api = C_SpecializationInfo or {}
     local getSpec = api.GetSpecialization or GetSpecialization
     local getInfo = api.GetSpecializationInfo or GetSpecializationInfo
@@ -106,22 +109,23 @@ end
 function addon.CreateProfiles(db, leaveProfile, loadProfile)
     local old = type(db.profileStore)=="table" and db.profileStore or {}
     local store = {active=validName(old.active) or "Default",account=old.account,saved={},characters={},specs={}}
+    if old.paused==true then store.paused=true end
     replace(db,settingsOnly(db))
     db.profileStore = store
     local saved = store.saved
     for name, profile in pairs(type(old.saved)=="table" and old.saved or {}) do
-        if validName(name) and name~=store.active and type(profile)=="table" then
+        if validName(name)==name and name~=store.active and type(profile)=="table" then
             saved[name] = settingsOnly(profile)
         end
     end
-    if store.active ~= "Default" and not saved.Default then saved.Default = {} end
+    if store.active ~= "Default" and not saved.Default then saved.Default = settingsOnly({}) end
     local function exists(name)
         return name == store.active or saved[name] ~= nil
     end
     if not exists(store.account) then store.account = "Default" end
     for _,scope in ipairs({"characters","specs"}) do
         for id,name in pairs(type(old[scope])=="table" and old[scope] or {}) do
-            if type(id)=="string" and exists(name) then store[scope][id]=name end
+            if validAssignment(scope,id) and exists(name) then store[scope][id]=name end
         end
     end
 
@@ -182,25 +186,8 @@ function addon.CreateProfiles(db, leaveProfile, loadProfile)
     function self:Create(name, kind, imported)
         name = validName(name)
         if not name or exists(name) or InCombatLockdown() then return false end
-        local settings=settingsOnly(imported or (kind=="copyProfile" and db) or templates[kind] or {})
-        if imported then
-            -- A display code cannot enable inputs or undo local filtering.
-            for _,key in ipairs({"hidden","showKeyboard","showMouse","showController",
-                    "showDeviceOverlay","showScrollingText","showKeyboardDiagram","showMouseDiagram",
-                    "showControllerDiagram","combinations"}) do settings[key]=db[key] end
-            for _,spec in ipairs(addon.DisplayOptions) do
-                if spec.page=="visibility" or spec.page=="filters" then settings[spec.key]=db[spec.key] end
-            end
-            for device in pairs(addon.FilterDefaults) do
-                settings[device.."FilterKeys"]=db[device.."FilterKeys"]
-            end
-            if not settings.keyboardView then
-                settings.keyboardView=db.keyboardView
-                if db.keyboardView=="custom" then settings.customKeys=db.customKeys end
-            end
-            settings.chatRule="hide"
-        end
-        saved[name]=settings
+        local source=imported and addon.ImportDisplay(db,imported) or (kind=="copyProfile" and db) or templates[kind]
+        saved[name]=settingsOnly(source or {})
         self:Select("profileCurrent",name)
         return true
     end
@@ -228,7 +215,8 @@ function addon.CreateProfiles(db, leaveProfile, loadProfile)
         for key in pairs(saved) do saved[key]=nil end
         store.characters,store.specs={},{}
         store.active,store.account="Default","Default"
-        replace(db,{hidden=true})
+        store.paused=true
+        replace(db,settingsOnly({hidden=true}))
         loadProfile()
     end
 

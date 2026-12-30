@@ -76,8 +76,13 @@ local scrollFontColor, scrollBackgroundColor
 local inputFrame = CreateFrame("Frame")
 inputFrame:RegisterEvent("ADDON_LOADED")
 
+-- A manual pause belongs to the account, independent of the loaded profile.
+function addon.IsHidden(db)
+    return db.hidden or db.profileStore.paused
+end
+
 local function usesDevice(device)
-    return not db.hidden and db[deviceOptions[device]]
+    return not addon.IsHidden(db) and db[deviceOptions[device]]
         and (diagnostics.open or sessions:Listening() or (db.showScrollingText and db[filterOptions[device]] ~= "none")
             or (db.showDeviceOverlay and db[diagramOptions[device]]))
 end
@@ -583,12 +588,12 @@ updateOverlayLayout = function()
         frame:SetSize(board:GetSize(device))
         board:SetVisible(device, visible)
         -- The keyboard frame drives input updates even while its diagram is hidden.
-        local rendered = not db.hidden and visible
+        local rendered = not addon.IsHidden(db) and visible
         if device ~= "keyboard" then frame:SetShown(rendered) end
         positions:SetVisible(device, rendered)
     end
     local editingText = positions:IsEditing("text")
-    local textVisible = not db.hidden and (db.showScrollingText and visibility.allowed or editingText)
+    local textVisible = not addon.IsHidden(db) and (db.showScrollingText and visibility.allowed or editingText)
     scrollLayer:SetShown(textVisible)
     positions:SetVisible("text", textVisible)
     positions:Layout()
@@ -675,9 +680,8 @@ local function setCombinations(enabled)
     end
 end
 
-local function setEnabled(enabled)
-    db.hidden = not enabled
-    if not enabled then
+local function refreshEnabled()
+    if addon.IsHidden(db) then
         profiles:Close()
         sessions:PauseTools()
         diagnostics:Close()
@@ -686,6 +690,15 @@ local function setEnabled(enabled)
     end
     updateInputListeners()
     updateOverlayLayout()
+end
+
+local function setEnabled(enabled)
+    if enabled then
+        db.hidden,db.profileStore.paused=false,nil
+    else
+        db.profileStore.paused=true
+    end
+    refreshEnabled()
 end
 
 local function createDisplayFrame(name, level)
@@ -794,7 +807,7 @@ local function createOverlay()
     end)
 
     refreshBackground()
-    setEnabled(not db.hidden)
+    refreshEnabled()
 end
 
 local function createOptionsPage(parent, title, resetPage)
@@ -823,7 +836,9 @@ local function createOptionsPage(parent, title, resetPage)
                     resetPage()
                 else
                     for _, setting in ipairs(pageSettings) do
-                        setting:SetValue(setting:GetDefaultValue())
+                        if setting ~= settings.enabled or not db.profileStore.paused then
+                            setting:SetValue(setting:GetDefaultValue())
+                        end
                     end
                 end
                 if page:IsVisible() then page:RepairDisplay(layout) end
@@ -886,7 +901,7 @@ local function formatPercent(value)
 end
 
 local function startPlacement(kind, onPickFinished)
-    if InCombatLockdown() then return end
+    if InCombatLockdown() or db.profileStore.paused then return end
     addon.CloseDisplayTools()
     if db.hidden then settings.enabled:SetValue(true) end
     positions:StartEditing(kind, onPickFinished)
@@ -1038,7 +1053,7 @@ local function registerOptions()
     category, layout = createOptionsPage(nil, "InputMonitor")
     previewButton(layout)
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.outputsSection))
-    registerCheckbox(category, "enabled", L.enabled, true, L.enabledTip, setEnabled, function() return not db.hidden end)
+    registerCheckbox(category, "enabled", L.enabled, true, L.enabledTip, setEnabled, function() return not addon.IsHidden(db) end)
     registerCheckbox(category, "showDeviceOverlay", L.deviceOverlay, true, L.deviceOverlayTip, setDeviceOverlay)
     registerCheckbox(category, "showScrollingText", L.scrollingText, true, L.scrollingTextTip, setScrollingText)
 
@@ -1210,10 +1225,10 @@ local function registerOptions()
     Settings.RegisterAddOnCategory(category)
 end
 
-local function initializeSettings()
+-- All profiles, including inactive ones, use the same validated settings.
+function addon.NormalizeProfile(db)
+    db.hidden = db.hidden == true
     addon.InitDisplayOptions(db)
-    visibility = addon.CreateVisibility(db, trackedInputs)
-    visibility:Configure()
     addon.InitCaptions(db)
     db.transparency = math.max(0, math.min(100, tonumber(db.transparency) or DEFAULT_TRANSPARENCY))
     db.scrollBackgroundTransparency = math.max(0, math.min(100,
@@ -1245,6 +1260,11 @@ local function initializeSettings()
     if not db.combinations then db.captionMode = "all" end
 end
 
+local function configureVisibility()
+    visibility = addon.CreateVisibility(db, trackedInputs)
+    visibility:Configure()
+end
+
 local function leaveProfile()
     profiles:Close()
     addon.CloseDisplayTools()
@@ -1254,7 +1274,7 @@ local function leaveProfile()
 end
 
 local function loadProfile()
-    initializeSettings()
+    configureVisibility()
     refreshScrollStyle()
     scrollLayout:Configure(db, directions[db.direction])
     captions:RefreshFilters()
@@ -1268,7 +1288,7 @@ local function loadProfile()
     board:SetEffect("controller",db[padEffectOptions[board.controllerStyle]])
     positions:LoadProfile()
     refreshBackground()
-    setEnabled(not db.hidden)
+    refreshEnabled()
     for _, options in pairs(optionPages) do
         if options.page:IsVisible() then options.page:RepairDisplay(options.layout) end
     end
@@ -1299,14 +1319,14 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
             updateOverlayLayout()
         end)
         profiles = addon.CreateProfiles(db, leaveProfile, loadProfile)
-        initializeSettings()
+        configureVisibility()
         refreshScrollStyle()
         createOverlay()
         registerOptions()
         observeCameraWheel()
     elseif event == "PLAYER_REGEN_ENABLED" then
         updateInputListeners()
-    elseif not db.hidden then
+    elseif not addon.IsHidden(db) then
         local focused = checkKeyboardFocus()
         if event == "MODIFIER_STATE_CHANGED" then
             if not db.showKeyboard then return end
@@ -1318,11 +1338,12 @@ inputFrame:SetScript("OnEvent", function(_, event, value, down)
             end
         elseif db.showMouse and value then
             if event == "GLOBAL_MOUSE_DOWN" then
-                if not mouse[value] then
+                -- Exclude UI actions before they reach captions, diagnostics or statistics.
+                if not mouse[value] and not addon.IsToolClick(value) then
                     mouse[value] = true
                     displayInput("mouse", value)
                 end
-            else
+            elseif mouse[value] then
                 mouse[value] = nil
                 releaseInput("mouse", value)
             end
@@ -1372,7 +1393,7 @@ SlashCmdList.INPUTMONITOR = function(message)
     elseif command == "show" then
         settings.enabled:SetValue(true)
     elseif command == "hide" then
-        settings.enabled:SetValue(false)
+        setEnabled(false)
     elseif command == "reset" and argument ~= "" then
         if anchorOptions[argument] and not InCombatLockdown() then positions:Reset(argument) end
     elseif command == "reset" then
@@ -1381,7 +1402,7 @@ SlashCmdList.INPUTMONITOR = function(message)
         for _, spec in ipairs(addon.DisplayOptions) do
             if spec.page ~= "filters" then settings[spec.key]:SetValue(spec.default) end
         end
-        settings.enabled:SetValue(true)
+        if not db.profileStore.paused then settings.enabled:SetValue(true) end
         settings.transparency:SetValue(DEFAULT_TRANSPARENCY)
         settings.direction:SetValue(DEFAULT_DIRECTION)
         settings.fadeDuration:SetValue(DEFAULT_FADE)
