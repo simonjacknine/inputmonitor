@@ -71,6 +71,17 @@ class PublisherTests(unittest.TestCase):
         self.assertEqual(count, 0)
         self.assertEqual([x[0] for x in calls], ['/game/versions'])
 
+    def test_privacy_notice_is_versioned_and_does_not_change_older_changelogs(self):
+        body = '- Player notes'
+        for tag in ('v1.5.0', 'v1.5.0-hotfix'):
+            self.assertEqual(pub.read_changelog({'tagName': tag, 'body': body}), body)
+        for tag in ('v1.6.0', 'v1.6.0-hotfix', 'v1.10.0', 'v2.0.0'):
+            notes = pub.read_changelog({'tagName': tag, 'body': body})
+            self.assertTrue(notes.startswith(body))
+            self.assertIn(f'/blob/{tag}/PRIVACY.md', notes)
+            self.assertIn('/inputmonitor privacy', notes)
+            self.assertEqual(pub.read_changelog({'tagName': tag, 'body': notes}), notes)
+
     def test_rejects_disabled_uploads_and_duplicate_reservations(self):
         with self.assertRaisesRegex(pub.PublishError, 'CURSEFORGE_ENABLED'):
             self.run_publisher('--publish', enabled='false')

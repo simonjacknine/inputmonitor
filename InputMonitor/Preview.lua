@@ -10,7 +10,53 @@ local function button(parent, text, x, y, w, click)
     return b
 end
 
-local function panel(name)
+-- A private tool can be temporarily hidden by text focus. Closing it during
+-- that interval (combat, profile change, /hide) must cancel the restoration.
+local tools, editors, private = {}, {}, false
+function addon.GuardEditor(frame,...)
+    editors[frame]={...}
+end
+function addon.HasOpenTools()
+    for _,frame in ipairs(tools) do
+        if frame.suspended or frame:IsVisible() then return true end
+    end
+    for frame in pairs(editors) do
+        if frame:IsVisible() then return true end
+    end
+    return false
+end
+function addon.CloseTool(frame)
+    if not frame then return end
+    if frame.suspended then
+        frame.suspended = nil
+        if frame.finish then frame:finish() end
+    else
+        frame:Hide()
+    end
+end
+
+function addon.SetPrivateFocus(active,focus)
+    if active then
+        -- Allow editing our own field. Switching to chat or a different
+        -- editor discards any unsubmitted text instead of displaying it.
+        for frame,boxes in pairs(editors) do
+            if frame:IsVisible() and focus~=boxes[1] and focus~=boxes[2] then frame:Hide() end
+        end
+    end
+    if private == active then return end
+    private = active
+    for _, frame in ipairs(tools) do
+        if active and frame:IsVisible() then
+            frame.suspended = true
+            frame:Hide()
+        elseif not active and frame.suspended then
+            frame.suspended = nil
+            frame:Show()
+        end
+    end
+end
+
+local function panel(name, protect)
     local frame = CreateFrame("Frame", name, UIParent)
     frame:Hide()
     frame:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -25,7 +71,17 @@ local function panel(name)
     rule:SetHeight(2)
     rule:SetColorTexture(.34, .78, 1, 1)
     frame:RegisterEvent("PLAYER_REGEN_DISABLED")
-    frame:SetScript("OnEvent", function() frame:Hide() end)
+    frame:SetScript("OnEvent", function() addon.CloseTool(frame) end)
+    if protect then
+        tools[#tools+1] = frame
+        frame:HookScript("OnShow", function()
+            addon.CheckFocus()
+            if private then
+                frame.suspended = true
+                frame:Hide()
+            end
+        end)
+    end
     table.insert(UISpecialFrames, name)
     return frame
 end
@@ -54,6 +110,11 @@ function addon.EditValue(title, hint, value, accept)
         f.box:SetPoint("TOP", 0, -60)
         f.box:SetAutoFocus(false)
         f.box:SetMaxLetters(512)
+        addon.GuardEditor(f,f.box)
+        f:SetScript("OnHide", function()
+            f.box:SetText("")
+            f.accept = nil
+        end)
         local function save()
             if InCombatLockdown() then f:Hide(); return end
             if f.accept(f.box:GetText()) then f:Hide() else f.hint:SetText(L.invalidInput) end
@@ -102,6 +163,12 @@ local function createLabelEditor()
     end
     f.shortcut = field(L.shortcut, -79, 128)
     f.nameBox = field(L.actionName, -114, 40)
+    addon.GuardEditor(f,f.shortcut,f.nameBox)
+    f:SetScript("OnHide", function()
+        f.shortcut:SetText("")
+        f.nameBox:SetText("")
+        f.names, f.changed, f.keys, f.original = nil, nil, nil, nil
+    end)
     local function selectName(index)
         f.index = index
         f.original = f.keys[index]
@@ -168,7 +235,7 @@ end
 local preview
 function addon.CloseDisplayTools()
     addon.CloseEditors()
-    if preview then preview:Hide() end
+    addon.CloseTool(preview)
 end
 
 function addon.RefreshPreview()
@@ -176,9 +243,11 @@ function addon.RefreshPreview()
 end
 
 -- Feed the same rules as live input, with private held keys and a private sink.
-local function exampleInputs(db, board, scenario)
+local function exampleInputs(db, board, scenario, layout)
     local rows = {}
     local function collect(device, label, identity)
+        local duplicate=layout:Duplicate(rows,identity)
+        if duplicate then table.remove(rows,duplicate) end
         local last = rows[#rows]
         if db.mergeRepeats and last and last.identity == identity then
             last.count = last.count+1
@@ -221,13 +290,12 @@ local function exampleInputs(db, board, scenario)
 end
 
 local function createPreview(db, live, directions, applyStyle)
-    local f = panel("InputMonitorPreview")
+    local f = panel("InputMonitorPreview", true)
     f:SetPoint("TOP", UIParent, "TOP", 0, -36)
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function() f:StartMoving() end)
     f:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-    f:SetScript("OnHide", function() f:StopMovingOrSizing() end)
     local stage = CreateFrame("Frame", nil, f)
     stage:SetPoint("TOP", 0, -48)
     local devices = {keyboard=stage, mouse=stage, controller=stage}
@@ -259,6 +327,11 @@ local function createPreview(db, live, directions, applyStyle)
     empty:SetPoint("CENTER")
     empty:SetText(L.noMatches)
     local samples, count = {}, 0
+    f:SetScript("OnHide", function()
+        f:StopMovingOrSizing()
+        for _, entry in ipairs(samples) do entry.font:SetText("") end
+        f.dirty = true
+    end)
     local function sample(index)
         if samples[index] then return samples[index] end
         local font = stage:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
@@ -290,6 +363,7 @@ local function createPreview(db, live, directions, applyStyle)
         selected:SetShown(text)
         for i = 1, count do
             samples[i].font:Hide()
+            samples[i].font:SetText("")
             samples[i].backdrop:Hide()
         end
         count = 0
@@ -299,9 +373,9 @@ local function createPreview(db, live, directions, applyStyle)
             selected:SetPoint("TOPRIGHT", f.scenarios[f.scenario], "BOTTOMRIGHT", -5, -2)
             stage:SetSize(240,38)
             layout = addon.CreateScrollLayout(stage, directions[db.direction], db)
-            local rows = exampleInputs(db, demo, f.scenario)
-            local stamp = db.historyMode and db.historyTime and date("%H:%M:%S").."  " or ""
-            count = db.historyMode and math.min(#rows, db.historyLines) or #rows
+            local rows = exampleInputs(db, demo, f.scenario, layout)
+            local stamp = db.historyMode and not layout.bar and db.historyTime and date("%H:%M:%S").."  " or ""
+            count = db.historyMode and math.min(#rows, addon.HistoryLimit(db)) or #rows
             for i = 1, count do
                 local row = rows[db.historyMode and #rows-i+1 or i]
                 local entry = sample(i)
@@ -403,8 +477,8 @@ end
 
 function addon.TogglePreview(db, live, directions, applyStyle, kind)
     if InCombatLockdown() then return end
-    if preview and preview:IsVisible() and (not kind or preview.kind == kind) then
-        preview:Hide()
+    if preview and (preview:IsVisible() or preview.suspended) and (not kind or preview.kind == kind) then
+        addon.CloseTool(preview)
         return
     end
     preview = preview or createPreview(db, live, directions, applyStyle)

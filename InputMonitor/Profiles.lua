@@ -21,7 +21,7 @@ L.pvp = tr("Compact PvP", "PvP kompakt", "JcJ compact", "JcJ compacto")
 L.raid = tr("Compact raid", "Raid kompakt", "Raid compact", "Banda compacta")
 
 local templates = {
-    streaming={keyboardView="75", roundedKeys=true, keyBorder=1, scrollFontSize=22,
+    streaming={chatRule="hide", keyboardView="75", roundedKeys=true, keyBorder=1, scrollFontSize=22,
         scrollOutline="OUTLINE", keyboardFilter="exclude", mouseFilter="exclude", mergeRepeats=true},
     gaming={keyboardTKL=true, mouseButtonCount="5", analogMotion=true, controllerVisibility="connected"},
     debugging={historyMode=true, historyTime=true, historyLines=12, combinations=false,
@@ -33,14 +33,49 @@ local templates = {
         historyMode=true, historyLines=3, mergeRepeats=true},
 }
 
-local function copy(t, active)
+-- Local profiles may contain filter lists, names and coordinates. Never copy
+-- arbitrary saved tables, including old profile stores, into another profile.
+local localFields = {
+    "hidden","showDeviceOverlay","showScrollingText","showKeyboard","showMouse","showController",
+    "showKeyboardDiagram","showMouseDiagram","showControllerDiagram","combinations",
+    "keyboardLayout","keyboardTKL","keyboardTheme","mouseSkin","controllerStyle","controllerGraphic",
+    "keyboardEffect","mouseEffect","controllerEffect","playstationEffect","transparency","direction",
+    "fadeDuration","useCustomScrollColor","scrollTextColor","scrollBackgroundColor","scrollBackgroundTransparency",
+    "customKeys","groupX","groupY",
+    -- Older clients stored a shared position and output selector at the root.
+    "display","point","relativePoint","x","y","cursorAnchor","mode","cursorX","cursorY",
+}
+local positionFields = {"point","relativePoint","x","y","mode","cursorAnchor","cursorX","cursorY"}
+local function knownValues(source, fields)
     local result = {}
-    for key, value in pairs(t) do
-        if not active or key ~= "profileStore" then
-            result[key] = type(value) == "table" and copy(value) or value
-        end
+    for _, key in ipairs(fields) do
+        local value = source[key]
+        local kind = type(value)
+        if kind=="string" or kind=="number" or kind=="boolean" then result[key]=value end
     end
     return result
+end
+
+local function settingsOnly(source)
+    local result = knownValues(source,localFields)
+    for _, spec in ipairs(addon.DisplayOptions) do
+        if source[spec.key]~=nil then result[spec.key]=addon.DisplayValue(spec, source[spec.key]) end
+    end
+    for _, key in ipairs({"keyboardPosition","mousePosition","controllerPosition","scrollPosition","devicePosition"}) do
+        if type(source[key])=="table" then result[key]=knownValues(source[key],positionFields) end
+    end
+    for device in pairs(addon.FilterDefaults) do
+        local key=device.."FilterKeys"
+        result[key]=source[key]
+    end
+    result.captionLabels=source.captionLabels
+    addon.InitCaptions(result)
+    return result
+end
+
+local function replace(db, settings)
+    for key in pairs(db) do if key~="profileStore" then db[key]=nil end end
+    for key,value in pairs(settings) do db[key]=value end
 end
 
 local function validName(name)
@@ -69,22 +104,26 @@ end
 -- profiles live in saved, so neither logout hooks nor duplicate snapshots
 -- are needed. All renderer and settings callbacks retain the same db object.
 function addon.CreateProfiles(db, leaveProfile, loadProfile)
-    local store = type(db.profileStore) == "table" and db.profileStore or {}
+    local old = type(db.profileStore)=="table" and db.profileStore or {}
+    local store = {active=validName(old.active) or "Default",account=old.account,saved={},characters={},specs={}}
+    replace(db,settingsOnly(db))
     db.profileStore = store
-    for _, key in ipairs({"saved","characters","specs"}) do
-        if type(store[key]) ~= "table" then store[key] = {} end
-    end
     local saved = store.saved
-    store.active = validName(store.active) or "Default"
-    saved[store.active] = nil
-    for name, profile in pairs(saved) do
-        if not validName(name) or type(profile) ~= "table" then saved[name] = nil end
+    for name, profile in pairs(type(old.saved)=="table" and old.saved or {}) do
+        if validName(name) and name~=store.active and type(profile)=="table" then
+            saved[name] = settingsOnly(profile)
+        end
     end
     if store.active ~= "Default" and not saved.Default then saved.Default = {} end
     local function exists(name)
         return name == store.active or saved[name] ~= nil
     end
     if not exists(store.account) then store.account = "Default" end
+    for _,scope in ipairs({"characters","specs"}) do
+        for id,name in pairs(type(old[scope])=="table" and old[scope] or {}) do
+            if type(id)=="string" and exists(name) then store[scope][id]=name end
+        end
+    end
 
     local self = {}
     local function assignment(scope)
@@ -124,12 +163,9 @@ function addon.CreateProfiles(db, leaveProfile, loadProfile)
         local name = map[id]
         if name == store.active then return end
         if not initial then leaveProfile() end
-        local old, target = {}, saved[name]
-        for k,v in pairs(db) do
-            if k ~= "profileStore" then old[k], db[k] = v, nil end
-        end
-        saved[store.active], saved[name], store.active = old, nil, name
-        for k,v in pairs(target) do if k ~= "profileStore" then db[k] = v end end
+        local target = saved[name]
+        saved[store.active], saved[name], store.active = settingsOnly(db), nil, name
+        replace(db,target)
         if not initial then loadProfile() end
     end
 
@@ -143,12 +179,57 @@ function addon.CreateProfiles(db, leaveProfile, loadProfile)
         self:Refresh()
     end
 
-    function self:Create(name, kind)
+    function self:Create(name, kind, imported)
         name = validName(name)
         if not name or exists(name) or InCombatLockdown() then return false end
-        saved[name] = copy(kind == "copyProfile" and db or templates[kind] or {}, true)
+        local settings=settingsOnly(imported or (kind=="copyProfile" and db) or templates[kind] or {})
+        if imported then
+            -- A display code cannot enable inputs or undo local filtering.
+            for _,key in ipairs({"hidden","showKeyboard","showMouse","showController",
+                    "showDeviceOverlay","showScrollingText","showKeyboardDiagram","showMouseDiagram",
+                    "showControllerDiagram","combinations"}) do settings[key]=db[key] end
+            for _,spec in ipairs(addon.DisplayOptions) do
+                if spec.page=="visibility" or spec.page=="filters" then settings[spec.key]=db[spec.key] end
+            end
+            for device in pairs(addon.FilterDefaults) do
+                settings[device.."FilterKeys"]=db[device.."FilterKeys"]
+            end
+            if not settings.keyboardView then
+                settings.keyboardView=db.keyboardView
+                if db.keyboardView=="custom" then settings.customKeys=db.customKeys end
+            end
+            settings.chatRule="hide"
+        end
+        saved[name]=settings
         self:Select("profileCurrent",name)
         return true
+    end
+
+    function self:ClearAssignments(name)
+        if InCombatLockdown() then return end
+        for _,map in ipairs({store.characters,store.specs}) do
+            for id,assigned in pairs(map) do
+                if not name or name==assigned then map[id]=nil end
+            end
+        end
+        self:Refresh()
+    end
+
+    function self:Delete(name)
+        if InCombatLockdown() or name=="Default" or not exists(name) then return end
+        if store.account==name then store.account="Default" end
+        self:ClearAssignments(name)
+        saved[name]=nil
+    end
+
+    function self:Erase()
+        if InCombatLockdown() then return end
+        leaveProfile()
+        for key in pairs(saved) do saved[key]=nil end
+        store.characters,store.specs={},{}
+        store.active,store.account="Default","Default"
+        replace(db,{hidden=true})
+        loadProfile()
     end
 
     self:Refresh(true)
@@ -179,15 +260,21 @@ function addon.AddProfileOptions(profiles, parent, layout, register)
     dropdown("profileCurrent","Default")
     dropdown("profileCharacter","*")
     dropdown("profileSpec","*")
+    local function button(kind,click,hint)
+        layout:AddInitializer(CreateSettingsButtonInitializer(L.profiles,L[kind],click,hint or L[kind],false))
+    end
     local function create(kind, suggestion)
-        layout:AddInitializer(CreateSettingsButtonInitializer(L.profiles, L[kind], function()
+        button(kind,function()
             addon.EditValue(L[kind], L.profileName, suggestion or "", function(text)
                 return profiles:Create(text,kind)
             end)
-        end, L.profileName, false))
+        end,L.profileName)
     end
     create("newProfile")
     create("copyProfile")
+    for _,key in ipairs({"exportProfile","importProfile","privacy"}) do
+        button(key,function() profiles:Open(key) end)
+    end
     layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(L.profileTemplates))
     for _,kind in ipairs({"streaming","gaming","debugging","pvp","raid"}) do create(kind,L[kind]) end
 end

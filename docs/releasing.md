@@ -1,5 +1,15 @@
 # Releasing Input Monitor
 
+## Privacy checks
+
+Before committing, check the effective Git author and committer locally with `git var GIT_AUTHOR_IDENT` and `git var GIT_COMMITTER_IDENT`. Use the no-reply address shown in your GitHub email settings, for example with `git config --local user.email "ID+LOGIN@users.noreply.github.com"`. Check both identities again after changing the setting. Do not copy identity output into public logs.
+
+Keep [PRIVACY.md](../PRIVACY.md) and its [German translation](DATENSCHUTZ.md) aligned with the actual package. Starting with 1.6.0, the CurseForge publisher adds a short notice and links to the notice at the release tag. The preview and upload use the same text. Confirm the tagged file exists and the link appears only once. The publisher does not edit the project's general description.
+
+Once 1.6.0 is live and the notice is available on GitHub, use this text for the general CurseForge description.
+
+> **Privacy** · InputMonitor processes inputs locally in WoW. It does not read chat messages or transmit your inputs. Statistics are off by default. Saving a session stores totals and a timestamp on your computer. Before streaming, check **Chat or text field → Privacy mode** in each profile. Use `/inputmonitor privacy` to manage or erase local data. [Privacy notice in English and German](https://github.com/simonjacknine/inputmonitor/blob/main/PRIVACY.md)
+
 ## Update Addon Gazette notes
 
 The [Addon Gazette generator](https://github.com/simonjacknine/addongazette/blob/f592def4ff6ef4ae81dc661616c2d2fd21907d62/tools/generate.py) reads Markdown so the ZIP can be verified while the GitHub release is still a draft.

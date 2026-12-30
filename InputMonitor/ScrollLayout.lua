@@ -17,10 +17,23 @@ function addon.CreateScrollLayout(layer, direction, db)
     return self
 end
 
+function addon.HistoryLimit(db)
+    if db.historyBar then return math.max(3,math.min(6,db.historyLines)) end
+    return db.historyLines
+end
+
+function Layout:Duplicate(entries, identity)
+    if not self.bar then return end
+    for i,entry in ipairs(entries) do
+        if entry.identity==identity then return i end
+    end
+end
+
 function Layout:Configure(db, direction)
     self.count = db.scrollLanes
     self.middle = (self.count + 1) / 2
     self.history = db.historyMode
+    self.bar = self.history and db.historyBar
     self.travel = self.history and 0 or 96 * db.scrollSpeed / 100
     self:SetDirection(direction)
 end
@@ -99,7 +112,12 @@ function Layout:Place(entry, progress, heldFor)
 
     local x = self.vertical and entry.cross or self.direction.x * distance
     local y = self.vertical and self.direction.y * distance or entry.cross
-    if self.history then
+    if self.bar then
+        -- Newest at the anchor, older entries to the right. Use the actual
+        -- label width so long localized shortcuts do not overlap.
+        x, y = self.stack==0 and 0 or self.stack + entry.width/2, 0
+        self.stack = x + entry.width/2 + 3
+    elseif self.history then
         x, y = 0, -self.stack
         self.stack = self.stack + entry.height + 3
     end

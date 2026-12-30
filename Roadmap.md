@@ -10,7 +10,7 @@ Wir gleichen die Roadmap zu Beginn und zum Abschluss jeder Arbeitssitzung mit Co
 | **1.3.0** | Eingabefilter, eigene Beschriftungen und erweiterte Vorschau |
 | **1.4.0** | Profile, automatische Sichtbarkeit und Debugging |
 | **1.5.0** | Heatmap, Statistiken und Trainingsmodus |
-| **1.6.0** | Profilaustausch und weitere Individualisierung |
+| **1.6.0** | Datenschutz, Profilaustausch und weitere Individualisierung |
 
 ## 1.2.1 – Ingame-Icon, Mausoptionen und kleinere Verbesserungen
 
@@ -81,13 +81,29 @@ Eingaben vollständig zwischen zwei Bildern können bei beiden Verfahren fehlen.
 
 **Datenschutz** · Diagnose und Statistik bleiben optional. Bei Textfokus die Erfassung pausieren und temporäre Diagnosedaten löschen. Keine Chattexte, simulierten Eingaben oder vollständigen Eingabefolgen speichern.
 
-## 1.6.0 – Profilaustausch und weitere Individualisierung
+## 1.6.0 – Datenschutz, Profilaustausch und weitere Individualisierung
 
-- [ ] Profile als versionierten Text teilen, vor dem Import prüfen und in der Vorschau anzeigen. Keine Eingabedaten exportieren.
+- [x] Den Privatsphärenmodus für neue Profile und die Streaming-Vorlage einschalten. Bestehende Regeln beibehalten. Bei Textfokus im Privatsphärenmodus auch Statistik, Training, Diagnose, Vorschau und Messanzeige verbergen.
+- [x] Aktive Messungen mit Pausenknopf kennzeichnen und im Training darauf hinweisen. Beim Profilwechsel Tastendetails und Heatmap löschen. Ungespeicherte Summen nur auf ausdrücklichen Wunsch fortsetzen.
+- [x] Mit `/inputmonitor privacy` Profile löschen, Zuordnungen einzeln je Profil oder gemeinsam aufheben und nach Bestätigung alle lokalen Addon-Daten zurücksetzen. Ältere Archivbestände sichtbar machen und eine bestätigte Bereinigung auf 20 Einträge anbieten.
+- [x] Verborgene Texte, abgebrochene Eingaben und Bestätigungsdialoge bereinigen. Bei Migration und Profilkopien nur bekannte Felder übernehmen.
+- [x] Darstellung über `/inputmonitor export` und `/inputmonitor import` als IM1-Code teilen. Nur freigegebene Anzeigeoptionen zulassen, vor dem Anlegen des neuen Profils prüfen und anzeigen. Persönliche Texte, Filter, Zuordnungen, Positionen, Eingaben und Statistiken bleiben lokal.
+- [x] Als Option des festen Verlaufs die letzten drei bis sechs unterschiedlichen Eingaben horizontal anzeigen. Bei Textfokus die gesamte Leiste unabhängig von der Profilregel leeren.
+- [x] Datenschutz auf [Deutsch](docs/DATENSCHUTZ.md) und [Englisch](PRIVACY.md) dokumentieren. Den automatischen Hinweis für CurseForge-Dateieinträge ab 1.6.0 [offline prüfen](tests/test_curseforge_publish.py). Git-Autor und Committer in diesem Checkout auf die GitHub-No-Reply-Adresse einstellen.
 - [ ] Schatten, Hüpfen, Auflösen und Zerplatzen für die Laufschrift ergänzen. Eine ruhige Anzeige ohne Wackeln anbieten und Platz für die Bewegung reservieren.
 - [ ] Tastengröße und Abstand unabhängig skalieren. Beschriftung, Rahmen und Deckkraft von Gehäuse, Tasten und Schrift separat einstellen.
 - [ ] In der Vorschau Tasten anklicken und anordnen.
-- [ ] Die letzten drei bis sechs unterschiedlichen Eingaben als kompakte horizontale Tastenleiste zeigen.
+
+**Automatische Prüfungen vom 30.12.2026** · 173 Tests im Projekt und erneut im entpackten lokalen Testpaket bestanden, darunter 30 [Datenschutztests](tests/test_privacy.py). Die 36 Paketdateien, SHA-256, Workflows und Gazette-Eintrag 10 in fünf Sprachvarianten sind geprüft. HatedWoW hat alle 20 Lua-Module je Client ohne Fehler geprüft. Die 32 Warnungen je Client entsprechen dem Ausgangsstand. Das Testpaket verwendet die unveränderte TOC-Version 1.5.0.
+
+**Spieltests**
+
+- [ ] Auf allen [fünf Clients](tools/client-versions.json) frische und bestehende Profile mit Chat, Suche, Makroeditor und fremden Textfeldern prüfen. Schnelle Fokuswechsel, Maus, Controller, Tastenleiste, Statistik im Stream, Trainer und Pausenknopf im Kampf testen.
+- [ ] Importvorschau, Löschen, übergroßes Archiv, Profilzuordnungen und gespeicherte Einstellungen nach `/reload` und erneutem Einloggen kontrollieren. Auch lokale Sicherungskopien berücksichtigen.
+
+**Veröffentlichung**
+
+- [ ] Nach Abschluss der übrigen Funktionen Version und Patchnotes für 1.6.0 anhand der [Release-Anleitung](docs/releasing.md) vorbereiten, Gazette und CurseForge prüfen und veröffentlichen. Die allgemeine CurseForge-Projektbeschreibung separat um den Datenschutzhinweis ergänzen.
 
 ## Fortlaufende Prüfungen
 

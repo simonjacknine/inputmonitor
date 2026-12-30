@@ -1,6 +1,6 @@
 # InputMonitor
 
-[Aktuelle Version herunterladen](https://github.com/simonjacknine/inputmonitor/releases/latest) · [CurseForge](https://www.curseforge.com/wow/addons/inputmonitor) · [English](../README.md)
+[Aktuelle Version herunterladen](https://github.com/simonjacknine/inputmonitor/releases/latest) · [CurseForge](https://www.curseforge.com/wow/addons/inputmonitor) · [Datenschutz](DATENSCHUTZ.md) · [English](../README.md)
 
 InputMonitor zeigt in World of Warcraft deine Eingaben auf Tastatur, Maus und Controller an. Du kannst gedrückte Tasten auf den Gerätegrafiken hervorheben, Eingaben als Laufschrift anzeigen oder beides kombinieren. So sehen Zuschauer zum Beispiel `STRG + G` als zusammenhängenden Text, während beide Tasten auf der Tastatur aufleuchten.
 
@@ -52,6 +52,7 @@ Unter **Namen verwalten** kannst du einzelne Tasten und Kombinationen wie `SHIFT
 - **Position** bietet ein Raster, magnetisches Einrasten und X/Y-Eingaben. Koordinaten beziehen sich auf die Mitte der Anzeige in UI-Einheiten ab der linken unteren Bildschirmecke. Aktiviere **Gruppieren** für alle gewünschten Anzeigen und platziere eine davon. Das verschiebt die Gruppe gemeinsam. Beim Ausschalten der Gruppierung gilt wieder die gespeicherte Einzelposition. **Position zurücksetzen** löst nur diese Anzeige aus der Gruppe.
 - **Scrolling Combat Text** bietet Schriftart, Größe, Kontur, Geschwindigkeit und 1 bis 9 Textbahnen. Für getrennte Gerätefarben deaktiviere die einheitliche Textfarbe. Wiederholungen innerhalb von 0,65 Sekunden lassen sich zu `W × 4` bündeln. Wenn Kombinationen aktiviert sind, erscheint auch `STRG + Mausrad hoch`, sofern WoW die Mausradbewegung als Kamerazoom meldet.
 - **Fester Verlauf** ersetzt die Bewegung durch 1 bis 16 Zeilen mit optionaler Uhrzeit. Der Verlauf wird beim Moduswechsel oder Ausblenden geleert und nicht gespeichert. Bei Chatfokus entfernt InputMonitor die Tastatureinträge.
+- Im **Entwicklungsstand 1.6.0** kannst du zusätzlich **Horizontale Tastenleiste** aktivieren. **Verlaufszeilen** bestimmt die Anzahl, begrenzt auf 3 bis 6 verschiedene Eingaben. Die neueste steht links. Wiederholungen rücken ohne Zähler und Uhrzeit nach vorne. Bei Textfokus leert sich die Leiste vollständig und bleibt unabhängig von der Sichtbarkeitsregel bis zum Verlassen des Textfelds leer.
 
 ## Profile, Sichtbarkeit und Diagnose
 
@@ -65,6 +66,16 @@ Unter `/inputmonitor visibility` zeigt **Bei Aktivität** das verwendete Gerät 
 
 Bei laufender Diagnose wird der Controller einmal pro Bild abgefragt. Für den normalen Betrieb kannst du in der Geräteansicht **Controller pro Bild abfragen** aktivieren. Bei mehr als 40 FPS lassen sich damit kürzere Eingaben erfassen. Das benötigt zusätzliche CPU-Zeit. Tastendrücke, die vollständig zwischen zwei Bildern liegen, können weiterhin fehlen.
 
+## Datenschutz und Profilaustausch im Entwicklungsstand 1.6.0
+
+**Bei bestehenden Profilen** bleibt die gespeicherte Regel erhalten. Wähle vor einem Stream unter `/inputmonitor visibility` für **Chat oder Textfeld** den **Privatsphärenmodus**. Neue Standardprofile und neue Streaming-Vorlagen verwenden ihn automatisch. Bei erkanntem Textfokus verschwinden Eingabeanzeigen, Vorschau, Diagnose, Statistik, Training und Messanzeige. Prüfe vor dem Tippen das Streambild. WoW selbst und das gerade bearbeitete Feld können sichtbar bleiben.
+
+- Unter `/inputmonitor privacy` kannst du ein Profil samt Zuordnungen entfernen. Mit **Zuordnungen lösen** behältst du das Profil und entfernst nur dessen Charakter- und Spezialisierungszuordnungen. **Alle Zuordnungen löschen** gilt für alle Profile. **Alle lokalen Daten löschen** setzt nach Bestätigung auch Default zurück, leert das Sitzungsarchiv und deaktiviert die Anzeige. Mit `/inputmonitor show` aktivierst du sie wieder. Backups bleiben erhalten. Einzelheiten stehen in der [Datenschutzerklärung](DATENSCHUTZ.md).
+- Mit `/inputmonitor export` kopierst du einen Code, der mit `IM1;` beginnt. Er enthält ausgewählte Darstellungsoptionen wie Größen, Farben, Effekte und Schriften. Profilnamen, Zuordnungen, Tastenlisten, Filter, Tastennamen, Positionen, Kennungen und Eingabedaten bleiben lokal.
+- Füge den Code mit `/inputmonitor import` ein, klicke auf **Prüfen** und blättere durch die Optionen. **Profil erstellen** fragt nach einem neuen Namen. Das neue Profil wird aktiv. Es übernimmt die lokalen Eingabequellen, Anzeigeschalter, Filter und Sichtbarkeitsregeln. Für Textfelder ist der Privatsphärenmodus aktiv. Änderungen am Code erfordern eine erneute Prüfung.
+- Über den Knopf oben am Bildschirm pausierst du die Messung auch bei geschlossenem Statistikfenster. Der Trainer weist auf eine parallel laufende Messung hin. Ein Profilwechsel leert Heatmap und einzelne Kürzel. Mit **Summen fortsetzen** übernimmst du ungespeicherte Summen, mit **Neue Sitzung** verwirfst du sie nach Bestätigung.
+- Bei mehr als 20 gültigen Alteinträgen zeigt die Statistik die 20 neuesten an. **Bereinigen** löscht die älteren Einträge nach Bestätigung. Solange mindestens 20 gespeichert sind, sind keine weiteren Speicherungen möglich.
+
 ## Sitzungsstatistik und Training
 
 Öffne außerhalb des Kampfes `/inputmonitor stats` und klicke auf **Starten**. Die Messung ist standardmäßig aus. Nach dem Schließen des Fensters läuft sie auch im Kampf weiter. Mit **Pausieren** oder `/inputmonitor stats stop` kannst du sie jederzeit anhalten. Ausblenden des Addons und Profilwechsel pausieren die Sitzung ebenfalls.
@@ -74,7 +85,7 @@ Bei laufender Diagnose wird der Controller einmal pro Bild abgefragt. Für den n
 - Unter dem Vergleich stehen die drei häufigsten Kombinationen. Eine gleichzeitig gedrückte Kombination zählt beim ersten Loslassen genau einmal. Eingabefilter für die Laufschrift und automatische Sichtbarkeitsregeln ändern die Zählung nicht.
 - **Speichern & Stopp** sichert eine lokale Zusammenfassung. **Zurücksetzen** leert die laufende Sitzung und die Heatmap. Danach kannst du eine getrennte Messung starten. A zeigt zunächst die laufende Sitzung, B die letzte Speicherung. Ab zwei gespeicherten Sitzungen kannst du mit den Pfeilen auch ältere Ergebnisse vergleichen. **B löschen** entfernt den gewählten Eintrag. **Alle Statistiken löschen** leert nach Bestätigung die laufende Sitzung und das Archiv.
 
-**Datenschutz** · Bei Textfokus pausiert die Messung. Offene Tastendrücke werden abgebrochen. Die Vorschau zählt nicht mit. Nur beim ausdrücklichen Speichern werden bis zu 20 Zusammenfassungen profilübergreifend lokal abgelegt. Sie enthalten das Datum, die Anzahl der Eingaben pro Gerät, die Messzeit, die Summe der Haltezeiten, die Anzahl abgeschlossener Eingaben und die Zahl der Kombinationen. Einzelne Tastenhäufigkeiten und Kürzel bleiben im Arbeitsspeicher der aktuellen Sitzung. Ein Neuladen der Benutzeroberfläche verwirft ungespeicherte Daten.
+**Datenschutz** · Bei Textfokus pausiert die Messung. Offene Tastendrücke werden abgebrochen. Die Vorschau zählt nicht mit. Nur beim ausdrücklichen Speichern werden bis zu 20 Zusammenfassungen profilübergreifend lokal abgelegt. Sie enthalten den Speicherzeitpunkt auf die Minute, die Anzahl der Eingaben pro Gerät, die Messzeit, die Summe der Haltezeiten, die Anzahl abgeschlossener Eingaben und die Zahl der Kombinationen. Einzelne Tastenhäufigkeiten und Kürzel bleiben im Arbeitsspeicher der aktuellen Sitzung. Ein Neuladen der Benutzeroberfläche verwirft ungespeicherte Daten.
 
 Mit `/inputmonitor train` übst du auch bei ausgeschalteter Statistik. Probiere **Strg+Q**, wähle mit den Pfeilen weitere Übungen oder trage unter **Eigenes Kürzel** eine Kombination wie `SHIFT+M4` ein. Der Trainer meldet fehlende oder falsche Tasten und zu frühes Loslassen. Lass zwischen Versuchen alle Tasten los. Deine normalen Spielbelegungen bleiben aktiv. Bei Kampfbeginn schließt sich der Trainer. Die Treffer und Fehler werden nicht gespeichert.
 
@@ -92,6 +103,9 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | `/inputmonitor place keyboard` | Außerhalb des Kampfes eine feste Position wählen. Ersetze `keyboard` durch `mouse`, `controller` oder `text`, um eine andere Anzeige zu platzieren. Linksklick speichert, Rechtsklick oder Escape bricht ab. Bei Kampfbeginn bricht die Platzierung automatisch ab. |
 | `/inputmonitor filters` | Eingabefilter und eigene Namen öffnen. |
 | `/inputmonitor profiles` | Profile, Vorlagen und Zuordnungen verwalten. |
+| `/inputmonitor privacy` | Lokale Daten verwalten oder löschen (1.6.0). |
+| `/inputmonitor export` | Anzeigeoptionen prüfen und kopieren (1.6.0). |
+| `/inputmonitor import` | Code prüfen und als neues Profil übernehmen (1.6.0). |
 | `/inputmonitor visibility` | Automatische Sichtbarkeit einstellen. |
 | `/inputmonitor debug` | Temporäre Eingabediagnose öffnen oder schließen. |
 | `/inputmonitor stats` | Sitzungsstatistik, Vergleich und Heatmap öffnen oder schließen. |

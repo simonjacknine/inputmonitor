@@ -1,6 +1,6 @@
 # InputMonitor
 
-[Download the latest release](https://github.com/simonjacknine/inputmonitor/releases/latest) · [CurseForge](https://www.curseforge.com/wow/addons/inputmonitor) · [Deutsche Anleitung](docs/README.de.md)
+[Download the latest release](https://github.com/simonjacknine/inputmonitor/releases/latest) · [CurseForge](https://www.curseforge.com/wow/addons/inputmonitor) · [Privacy](PRIVACY.md) · [Deutsche Anleitung](docs/README.de.md)
 
 InputMonitor shows your keyboard, mouse and controller inputs in World of Warcraft. Highlight buttons on device diagrams, show scrolling captions, or use both together. For example, viewers can see `CTRL + G` as a single caption while both keys light up on the keyboard.
 
@@ -52,6 +52,7 @@ Open **Live preview** from settings or type `/inputmonitor preview`. Drag the wi
 - **Position** supports a grid, snapping and numeric coordinates. X and Y locate the center in UI units from the bottom left of the screen. Select **Group** for each member and position any member to move the group. Ungrouping restores the individual anchor. **Reset position** removes only that member from the group.
 - **Scrolling Combat Text** supports font, size, outline, speed and 1 to 9 lanes. Disable the global text color to use separate device colors. Merge repeats within 0.65 seconds into captions such as `W × 4`. With combinations enabled, modifiers also work with wheel input detected through camera zoom.
 - **Fixed history** shows 1 to 16 rows with optional timestamps. Switching modes or hiding the display clears the list. Keyboard entries disappear when an edit box gains focus. History is never saved.
+- In the **1.6.0 development build**, enable **Horizontal key bar** with **Fixed history**. **History rows** sets the size, limited to 3–6 distinct inputs. The newest input appears on the left. Repeats move to the front without a count or timestamp. Focusing a text field clears the entire bar and stops new entries until focus ends, regardless of the visibility rule.
 
 ## Profiles, visibility and diagnostics
 
@@ -65,6 +66,16 @@ With InputMonitor enabled, open `/inputmonitor debug` outside combat to inspect 
 
 While the timeline is live, InputMonitor checks the controller once per frame. Enable **Check gamepad every frame** in the device settings to keep that behavior outside diagnostics. It can catch shorter presses above 40 FPS at the cost of more CPU time. A press that starts and ends between frames can still be missed.
 
+## Privacy and profile sharing in the 1.6.0 development build
+
+**Upgrading an existing profile?** Open `/inputmonitor visibility` and choose **Chat or text field → Privacy mode** before streaming. Your saved rule is preserved. Fresh profiles and new streaming templates use privacy mode by default. It hides the input displays, preview, diagnostics, statistics, training and the recording indicator when WoW reports text focus. Check your stream before typing. The game itself and the field you are editing can still be visible.
+
+- Use `/inputmonitor privacy` to remove a profile and its assignments. **Detach profile** clears its character and specialization assignments and keeps the profile. **Clear all assignments** applies to all profiles. **Erase all local data** also resets Default, deletes every saved session and disables the display after confirmation. Use `/inputmonitor show` to turn it on again. Backups are separate. See the [privacy notice](PRIVACY.md) for storage and deletion details.
+- Use `/inputmonitor export` to copy a code starting with `IM1;`. It includes selected appearance options such as sizes, colors, effects and fonts. Profile names, assignments, key lists, filters, shortcut names, positions, identifiers and input data are excluded.
+- Use `/inputmonitor import` to paste the code, click **Review** and page through its settings. **Create profile** asks for a new name. The new profile becomes active. It keeps local input sources, display switches, filters and visibility rules, with privacy mode enabled for text fields. Editing the code requires a fresh review.
+- The button at the top pauses an active statistics session even when the statistics window is closed. Training shows a reminder when exercises count toward a session. Switching profiles clears the heatmap and individual shortcut counts. Use **Resume totals** to carry over unsaved totals or **New session** to discard them after confirmation.
+- If an older archive contains more than 20 valid saves, Statistics shows the 20 most recent. **Clean up** deletes the older entries after confirmation. New saves require fewer than 20 entries.
+
 ## Session statistics and training
 
 Open `/inputmonitor stats` outside combat and click **Start**. Counting is off by default. You can close the window and keep counting during play. Use **Pause** or `/inputmonitor stats stop` to pause, including during combat. Hiding InputMonitor or switching profiles also pauses the session.
@@ -74,7 +85,7 @@ Open `/inputmonitor stats` outside combat and click **Start**. Counting is off b
 - The three most frequent combinations appear below the comparison. A simultaneous combination counts once on the first release. Caption filters and automatic display rules do not change the counts.
 - **Save & stop** stores a local summary. **Reset session** clears the current counters and heatmap so you can start a separate session. A shows the current session and B the latest save. With two or more saves, use the arrows to compare older sessions. **Delete B** removes the selected save. **Delete all statistics** clears both the live session and all saves after confirmation.
 
-**Privacy** · Focusing a text field pauses measurement and cancels pending holds. Preview samples are excluded. Only an explicit save writes data to disk, up to 20 summaries shared across profiles. These contain the date, device totals, measured time, combined hold time, completed holds and the number of combinations. Key frequencies and shortcut names stay in memory for the current session. Reloading the UI discards unsaved data.
+**Privacy** · Focusing a text field pauses measurement and cancels pending holds. Preview samples are excluded. Only an explicit save writes data to disk, up to 20 summaries shared across profiles. These contain the save date and time to the minute, device totals, measured time, combined hold time, completed holds and the number of combinations. Key frequencies and shortcut names stay in memory for the current session. Reloading the UI discards unsaved data.
 
 Open `/inputmonitor train` to practice without starting a statistics session. Try **Ctrl+Q**, use the arrows for other exercises or choose **Custom shortcut** to enter a combination such as `SHIFT+M4`. The trainer shows missing or unexpected keys and early releases. Release all keys between attempts. Normal game bindings remain active. Combat closes the trainer. Practice scores are temporary.
 
@@ -92,6 +103,9 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | `/inputmonitor place keyboard` | Pick a fixed position outside combat. Replace `keyboard` with `mouse`, `controller` or `text` for another display. Left-click to save. Right-click or press Escape to cancel. Entering combat cancels placement. |
 | `/inputmonitor filters` | Open input filters and custom names. |
 | `/inputmonitor profiles` | Manage profiles, templates and assignments. |
+| `/inputmonitor privacy` | Manage or erase local data (1.6.0). |
+| `/inputmonitor export` | Preview and copy appearance settings (1.6.0). |
+| `/inputmonitor import` | Review a code and create a new profile (1.6.0). |
 | `/inputmonitor visibility` | Set automatic display rules. |
 | `/inputmonitor debug` | Toggle the temporary diagnostic timeline. |
 | `/inputmonitor stats` | Open or close session statistics, comparison and the keyboard heatmap. |

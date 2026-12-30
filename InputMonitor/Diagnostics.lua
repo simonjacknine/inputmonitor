@@ -159,18 +159,21 @@ function Diagnostic:Render()
 end
 
 local function createPanel(self)
-    local f = addon.CreateToolPanel("InputMonitorDiagnostics")
+    local f = addon.CreateToolPanel("InputMonitorDiagnostics", true)
     f:SetSize(710,396)
     f:SetPoint("CENTER")
     f:SetMovable(true)
     f:RegisterForDrag("LeftButton")
     f:SetScript("OnDragStart", function() f:StartMoving() end)
     f:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
-    f:SetScript("OnHide", function()
-        f:StopMovingOrSizing()
+    function f.finish()
         self.open = false
         self:Clear()
         self.changed()
+    end
+    f:SetScript("OnHide", function()
+        f:StopMovingOrSizing()
+        if not f.suspended then f.finish() end
     end)
     local function label(x,y,w,style)
         local text = f:CreateFontString(nil,"OVERLAY",style or "GameFontHighlightSmall")
@@ -215,7 +218,7 @@ local function createPanel(self)
 end
 
 function Diagnostic:Close()
-    if self.panel then self.panel:Hide() end
+    addon.CloseTool(self.panel)
 end
 
 function Diagnostic:Toggle()

@@ -119,6 +119,12 @@ option("scroll", "scrollSpeed", tr("Scroll speed", "Laufgeschwindigkeit", "Vites
 option("scroll", "scrollLanes", tr("Lanes", "Textbahnen", "Couloirs", "Carriles"), 5, 1, 9)
 option("scroll", "mergeRepeats", tr("Merge repeats", "Wiederholungen bündeln", "Grouper les répétitions", "Agrupar repeticiones"), false)
 option("scroll", "historyMode", tr("Fixed history", "Fester Verlauf", "Historique fixe", "Historial fijo"), false)
+option("scroll","historyBar",tr("Horizontal key bar","Horizontale Tastenleiste","Barre de touches horizontale",
+    "Barra horizontal de teclas"),false).tooltip=tr(
+    "In fixed history, show 3–6 distinct inputs using the row count. Text focus clears the bar.",
+    "Im festen Verlauf legt die Zeilenzahl 3–6 verschiedene Eingaben fest. Textfokus leert die Leiste.",
+    "Dans l’historique fixe, le nombre de lignes définit 3 à 6 entrées distinctes. La saisie vide la barre.",
+    "En el historial fijo, las filas definen de 3 a 6 entradas distintas. Escribir vacía la barra.")
 option("scroll", "historyLines", tr("History rows", "Verlaufszeilen", "Lignes d’historique", "Filas del historial"), 6, 1, 16)
 option("scroll", "historyTime", tr("Timestamps", "Zeitangaben", "Horodatage", "Hora"), false)
 
@@ -156,7 +162,14 @@ local contextRules = {
 selectOption("visibility","combatRule",tr("Combat","Kampf","Combat","Combate"),contextRules).heading = L.outputsSection
 selectOption("visibility","instanceRule",tr("Instance","Instanz","Instance","Instancia"),contextRules)
 selectOption("visibility","battlegroundRule",tr("Battleground","Schlachtfeld","Champ de bataille","Campo de batalla"),contextRules)
-selectOption("visibility","chatRule",tr("Chat or text field","Chat oder Textfeld","Discussion ou saisie","Chat o campo de texto"),contextRules)
+selectOption("visibility","chatRule",tr("Chat or text field","Chat oder Textfeld","Discussion ou saisie","Chat o campo de texto"),{
+    contextRules[1], contextRules[2],
+    {"hide",tr("Privacy mode","Privatsphärenmodus","Mode privé","Modo privado")},
+}, "hide").tooltip = tr(
+    "Privacy mode hides all input displays, statistics and practice during text entry.",
+    "Der Privatsphärenmodus verbirgt bei Texteingabe alle Eingabeanzeigen, Statistik und Training.",
+    "Le mode privé masque les affichages, les statistiques et l’entraînement pendant la saisie.",
+    "El modo privado oculta las entradas, las estadísticas y la práctica mientras escribes.")
 selectOption("visibility","afkRule","AFK",contextRules)
 option("visibility","idleSeconds",tr("Hide when idle","Bei Inaktivität ausblenden","Masquer si inactif","Ocultar por inactividad"),0,0,300)
 
