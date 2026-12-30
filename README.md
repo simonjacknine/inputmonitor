@@ -72,7 +72,10 @@ While the timeline is live, InputMonitor checks the controller once per frame. E
 
 - Use `/inputmonitor privacy` to remove a profile and its assignments. **Detach profile** clears its character and specialization assignments and keeps the profile. **Clear all assignments** applies to all profiles. **Erase all local data** also resets Default, deletes every saved session and disables the display after confirmation. Use `/inputmonitor show` to turn it on again. Backups are separate. See the [privacy notice](PRIVACY.md) for storage and deletion details.
 - Use `/inputmonitor export` to copy a code starting with `IM1;`. It includes selected appearance options such as sizes, colors, effects and fonts. Profile names, assignments, key lists, filters, shortcut names, positions, identifiers and input data are excluded.
-- Use `/inputmonitor import` to paste the code, click **Review** and page through its settings. **Create profile** asks for a new name. The new profile becomes active. It keeps local input sources, display switches, filters and visibility rules, with privacy mode enabled for text fields. Editing the code requires a fresh review.
+- Use `/inputmonitor import` to paste the code and click **Review**. Check the highlighted changes first. Other keys and buttons may light up, captions may last longer and history can show timestamps. **Create profile** asks you to confirm these changes before you name and activate the profile. Editing the code requires a fresh review.
+- Imports keep your input sources, filters and display settings for options missing from the code. Text fields use privacy mode. In **Name** mode you can confirm copying local labels to keep named shortcuts masked. Unnamed shortcuts still show their keys. The code itself never includes those labels.
+- Use `/inputmonitor hide` or turn off **Enable InputMonitor** to pause all profiles, including after a specialization switch, combat or a UI reload. Use `/inputmonitor show` or enable InputMonitor again to restore the display. Start statistics separately.
+- Check older profiles after updating. InputMonitor removes invalid character assignments and unsupported values. If an existing custom key list has no usable keys, the affected diagram or caption output is disabled. Choose a new list before enabling it again.
 - The button at the top pauses an active statistics session even when the statistics window is closed. Training shows a reminder when exercises count toward a session. Switching profiles clears the heatmap and individual shortcut counts. Use **Resume totals** to carry over unsaved totals or **New session** to discard them after confirmation.
 - If an older archive contains more than 20 valid saves, Statistics shows the 20 most recent. **Clean up** deletes the older entries after confirmation. New saves require fewer than 20 entries.
 
@@ -116,10 +119,10 @@ Gazette 1.0.0 supports filtering by change type and keeps your read status when 
 | `/inputmonitor pos mouse 400 300` | Center the mouse or its group at X 400 and Y 300. |
 | `/inputmonitor reset mouse` | Reset only the mouse position. Also accepts `keyboard`, `controller` and `text`. |
 | `/inputmonitor lock` | Cancel placement and keep the previous position. |
-| `/inputmonitor show` or `/inputmonitor hide` | Show or hide the selected displays together. |
+| `/inputmonitor show` or `/inputmonitor hide` | Resume the display or pause it across all profiles in 1.6.0. |
 | `/inputmonitor alpha 30` | Set background transparency for devices and captions. The range is 0 (opaque) to 100 (fully transparent). |
 | `/inputmonitor cursor bottomright` | Anchor the keyboard to the pointer, or the captions in text-only mode. Choose `bottomright`, `bottomleft`, `topright`, `topleft` or `fixed`. |
-| `/inputmonitor reset` | Show InputMonitor and reset names, filters, displays and positions in the active profile. |
+| `/inputmonitor reset` | Reset names, filters, displays and positions in the active profile. In 1.6.0 a manual pause stays active. |
 
 ## Troubleshooting
 

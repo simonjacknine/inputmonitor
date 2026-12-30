@@ -12,7 +12,10 @@ ADDON = Path(__file__).resolve().parents[1] / "InputMonitor"
 WOW = """
 SlashCmdList, UIParent, frames, keyState = {}, {}, {}, {}
 UISpecialFrames = {}
-function date(format) return "12:34:56" end
+function date(format)
+    if format=="%Y-%m-%d %H:%M" then return "2026-12-22 07:00" end
+    return "12:34:56"
+end
 now, chatFocused, combat = 0, false, false
 locale, heldMouse = "deDE", {}
 missingAtlases = {}
@@ -2063,11 +2066,16 @@ class InputMonitorTests(unittest.TestCase):
             assert(InputMonitorDB.scrollPosition.x == 1 and InputMonitorDB.scrollPosition.y == 1079)
         """)
 
-    def test_reset_restores_visibility(self):
+    def test_reset_restores_profile_visibility_without_cancelling_manual_pause(self):
         self.lua.execute("""
+            InputMonitorDB={hidden=true}
             fire("ADDON_LOADED", "InputMonitor")
+            SlashCmdList.INPUTMONITOR("reset")
+            assert(InputMonitorOverlay:IsVisible() and not InputMonitorDB.hidden)
             SlashCmdList.INPUTMONITOR("hide")
             SlashCmdList.INPUTMONITOR("reset")
+            assert(not InputMonitorOverlay:IsVisible())
+            SlashCmdList.INPUTMONITOR("show")
             assert(InputMonitorOverlay:IsVisible() and not InputMonitorDB.hidden)
         """)
 

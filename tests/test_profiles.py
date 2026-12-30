@@ -10,7 +10,7 @@ class ProfileTests(unittest.TestCase):
         harness.setUp()
         self.lua = harness.lua
         self.lua.execute("""
-            player, spec = "Player-1", 1
+            player, spec = "Player-11-00000001", 1
             function UnitGUID(unit) assert(unit=="player"); return player end
             C_SpecializationInfo = {
                 GetSpecialization=function() return spec end,
@@ -92,10 +92,10 @@ class ProfileTests(unittest.TestCase):
             combat=false
             fire("PLAYER_REGEN_ENABLED")
             assert(db.transparency==80)
-            player="Player-2"
+            player="Player-11-00000002"
             fire("PLAYER_ENTERING_WORLD")
             assert(db.transparency==18)
-            player="Player-1"
+            player="Player-11-00000001"
             fire("PLAYER_ENTERING_WORLD")
             assert(db.transparency==80)
             spec=1
@@ -230,9 +230,9 @@ class ProfileTests(unittest.TestCase):
             C_SpecializationInfo = {GetActiveSpecGroup=function() return spec end}
             boot({keyboardView="wasd",profileStore={active="Raid",account="Default",
                 saved={Default={keyboardScale=80}, ["PvP"]={controllerEveryFrame=true}},
-                characters={Player="Raid"}, specs={["Player/group/2"]="PvP"}}})
+                characters={["Player-7-00000001"]="Raid"}, specs={["Player-7-00000001/group/2"]="PvP"}}})
             assert(get("profileCurrent")=="Default" and db.keyboardScale==80)
-            player="Player"
+            player="Player-7-00000001"
             fire("PLAYER_LOGIN")
             assert(get("profileCurrent")=="Raid" and db.keyboardView=="wasd" and not deviceCell("G"))
             spec=2

@@ -168,7 +168,7 @@ end
 
 function addon.ToggleTraining(s)
     if s.training then addon.CloseTool(s.training); return end
-    if InCombatLockdown() or s.db.hidden then return end
+    if InCombatLockdown() or addon.IsHidden(s.db) then return end
     addon.CloseTool(s.panel)
     s.trainer=s.trainer or createTrainer(s)
     s:Focus(GetCurrentKeyBoardFocus()~=nil)

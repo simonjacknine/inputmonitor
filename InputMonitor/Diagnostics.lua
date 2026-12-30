@@ -223,7 +223,7 @@ end
 
 function Diagnostic:Toggle()
     if self.open then self:Close(); return end
-    if InCombatLockdown() or self.db.hidden then return end
+    if InCombatLockdown() or addon.IsHidden(self.db) then return end
     self.panel = self.panel or createPanel(self)
     self.open, self.focused = true, GetCurrentKeyBoardFocus() ~= nil
     self:Clear()

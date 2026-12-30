@@ -63,6 +63,31 @@ local keyAliases = {
     NUMPADDECIMAL = "NUMPADPERIOD", NUMPADDEL = "NUMPADPERIOD",
     NUMPADADD = "NUMPADPLUS", NUMPADSUBTRACT = "NUMPADMINUS",
 }
+-- Profile cleanup runs before any keyboard frames exist. Accept key names
+-- across layouts, including local keycaps and the client's physical aliases.
+local namedKeys={}
+for key in ([[ESCAPE BACKSPACE TAB CAPSLOCK ENTER SPACE APP LCTRL RCTRL LSHIFT RSHIFT LALT RALT LMETA RMETA
+    PRINTSCREEN SCROLLLOCK PAUSE INSERT HOME PAGEUP DELETE END PAGEDOWN UP LEFT DOWN RIGHT NUMLOCK
+    NUMPADDIVIDE NUMPADMULTIPLY NUMPADMINUS NUMPADPLUS NUMPADENTER NUMPADPERIOD
+    NONCONVERT CONVERT KANA HANGUL HANJA PLUS]]):gmatch("%S+") do namedKeys[key]=true end
+for i=1,24 do namedKeys["F"..i]=true end
+
+function addon.IsKeyboardKey(key)
+    key=key:upper():gsub("^KEY_", ""):gsub("^VK_", "")
+    return namedKeys[key] or keyAliases[key] or key:match("^NUMPAD%d$") or key:match("^OEM_[1-8]$")
+        or (#key==1 and not key:find("[%s%c]"))
+        or (#key<=4 and key:match("^[\194-\244][\128-\191]+$"))
+end
+
+function addon.CleanCustomKeys(text)
+    if type(text)~="string" or #text>512 then return end
+    local keys={}
+    for key in text:gmatch("%S+") do
+        if addon.IsKeyboardKey(key) then keys[#keys+1]=key end
+    end
+    if #keys>0 then return table.concat(keys," ") end
+end
+
 local mouseAliases = {
     LEFTBUTTON = "BUTTON1", RIGHTBUTTON = "BUTTON2", MIDDLEBUTTON = "BUTTON3",
     MOUSEWHEELUP = "WHEELUP", MOUSEWHEELDOWN = "WHEELDOWN",

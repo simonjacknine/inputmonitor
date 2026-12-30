@@ -95,3 +95,79 @@ function addon.ReadDisplay(text)
     end
     if #rows>0 then return settings,rows end
 end
+
+-- Review and creation must resolve omitted IM1 fields exactly the same way.
+-- Only settingsOnly's sanitized copy is saved, never this view of the local profile.
+function addon.ImportDisplay(db, decoded)
+    local result={chatRule="hide"}
+    for _,key in ipairs(order) do result[key]=decoded[key] end
+    if db.captionLabelMode~="name" then result.captionLabels={} end
+    return setmetatable(result,{__index=db})
+end
+
+local tr=addon.Translate
+local keepNames=tr("Use local names. Unnamed keys still show their key label.",
+    "Lokale Namen übernehmen. Unbenannte Tasten bleiben sichtbar.",
+    "Garder les noms locaux. Les touches sans nom restent visibles.",
+    "Usar los nombres locales. Las teclas sin nombre siguen visibles.")
+local keyboard=tr("The new keyboard view may highlight additional keys.",
+    "Die neue Tastaturansicht kann weitere Tasten hervorheben.",
+    "Le nouveau clavier peut éclairer des touches supplémentaires.",
+    "El nuevo teclado puede resaltar más teclas.")
+local mouse=tr("Additional mouse buttons may light up.",
+    "Weitere Maustasten können aufleuchten.",
+    "D’autres boutons de souris peuvent s’allumer.",
+    "Pueden iluminarse más botones del ratón.")
+local controller=tr("The new controller view may show more buttons.",
+    "Die neue Controlleransicht kann weitere Tasten zeigen.",
+    "La nouvelle manette peut afficher plus de boutons.",
+    "La nueva vista del mando puede mostrar más botones.")
+local outsideText=tr("Privacy mode allows displays outside text fields.",
+    "Der Privatsphärenmodus erlaubt Anzeigen außerhalb von Textfeldern.",
+    "Le mode privé permet l’affichage hors des champs de saisie.",
+    "El modo privado permite mostrar entradas fuera de campos de texto.")
+local analog=tr("Stick and trigger movements become visible.",
+    "Stick- und Triggerbewegungen werden sichtbar.",
+    "Les mouvements des sticks et gâchettes deviennent visibles.",
+    "Se mostrarán los movimientos de palancas y gatillos.")
+local history=tr("Up to %d inputs stay visible in the history.",
+    "Bis zu %d Eingaben bleiben im Verlauf sichtbar.",
+    "Jusqu’à %d entrées restent visibles dans l’historique.",
+    "Se mantienen visibles hasta %d entradas en el historial.")
+local timestamps=tr("History shows the exact time of each input.",
+    "Der Verlauf zeigt die genaue Uhrzeit jeder Eingabe.",
+    "L’historique affiche l’heure précise de chaque entrée.",
+    "El historial muestra la hora exacta de cada entrada.")
+local duration=tr("Captions stay visible longer.","Texte bleiben länger sichtbar.",
+    "Le texte reste visible plus longtemps.","El texto permanece visible más tiempo.")
+
+function addon.ImportWarnings(db,decoded)
+    local target=addon.ImportDisplay(db,decoded)
+    local rows={}
+    if next(target.captionLabels) then rows[#rows+1]=keepNames end
+    if db.chatRule=="only" then rows[#rows+1]=outsideText end
+    if target.keyboardView~=db.keyboardView or
+        (target.keyboardView=="standard" and db.keyboardTKL and not target.keyboardTKL) then
+        rows[#rows+1]=keyboard
+    end
+    if tonumber(target.mouseButtonCount)>tonumber(db.mouseButtonCount)
+        or (target.showMouseExtraRows and not db.showMouseExtraRows) or target.mouseSkin~=db.mouseSkin then
+        rows[#rows+1]=mouse
+    end
+    if target.controllerGraphic~=db.controllerGraphic or target.controllerStyle~=db.controllerStyle then
+        rows[#rows+1]=controller
+    end
+    if target.analogMotion and not db.analogMotion then rows[#rows+1]=analog end
+    if target.historyMode then
+        local limit=addon.HistoryLimit(target)
+        if not db.historyMode or limit>addon.HistoryLimit(db) or target.historyBar~=db.historyBar then
+            rows[#rows+1]=history:format(limit)
+        end
+        if target.historyTime and not target.historyBar and (not db.historyMode or db.historyBar or not db.historyTime) then
+            rows[#rows+1]=timestamps
+        end
+    elseif not db.historyMode and target.fadeDuration>db.fadeDuration then
+        rows[#rows+1]=duration
+    end
+    return rows
+end

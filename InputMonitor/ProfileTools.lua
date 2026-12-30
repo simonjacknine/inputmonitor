@@ -45,6 +45,10 @@ local exportHint=tr("Copy the selected code. Names, personal key lists, assignme
     "Copia el código seleccionado. Los nombres, las teclas propias, las asignaciones y las estadísticas se quedan aquí.")
 local review=tr("Review","Prüfen","Vérifier","Revisar")
 local create=tr("Create profile","Profil erstellen","Créer un profil","Crear perfil")
+local confirmImport=tr("Apply these changes to the new profile?",
+    "Diese Änderungen für das neue Profil übernehmen?",
+    "Appliquer ces changements au nouveau profil ?",
+    "¿Aplicar estos cambios al nuevo perfil?")
 local button=addon.CreateToolButton
 
 local function label(f,x,y,width,style)
@@ -166,17 +170,23 @@ local function createTransfer(db,profiles)
         end
     end
     local function clear()
-        f.items,f.reviewed=nil,nil
+        addon.CancelConfirmation(f)
+        f.items,f.reviewed,f.warnings=nil,nil,nil
         draw(1)
     end
     local function verify()
         if not f:IsVisible() or InCombatLockdown() then return end
+        clear()
         local text=box:GetText()
         local settings,rows=addon.ReadDisplay(text)
         if not settings then
-            clear()
             f.hint:SetText(L.invalidInput)
             return
+        end
+        if f.importing then
+            local warnings=addon.ImportWarnings(db,settings)
+            f.warnings=table.concat(warnings,"\n")
+            for i=#warnings,1,-1 do table.insert(rows,1,"|cffffd100"..warnings[i].."|r") end
         end
         f.hint:SetText(f.importing and importHint or exportHint)
         f.items,f.reviewed=rows,text
@@ -190,12 +200,29 @@ local function createTransfer(db,profiles)
     f.review=button(f,review,207,-128,138,verify)
     f.apply=button(f,create,353,-128,197,function()
         if not f.importing or not f.reviewed or box:GetText()~=f.reviewed then clear();return end
-        local settings=addon.ReadDisplay(f.reviewed)
+        local code,warnings=f.reviewed,f.warnings
+        local settings=addon.ReadDisplay(code)
         if not settings or InCombatLockdown() then return end
-        f:Hide()
-        addon.EditValue(create,L.profileName,"",function(name)
-            return profiles:Create(name,nil,settings)
-        end)
+        local function unchanged()
+            return table.concat(addon.ImportWarnings(db,settings),"\n")==warnings
+        end
+        local function nameProfile()
+            if box:GetText()~=code or f.reviewed~=code then clear();return end
+            if not unchanged() then verify();return end
+            f:Hide()
+            addon.EditValue(create,L.profileName,"",function(name)
+                if not unchanged() then
+                    f:Open(true)
+                    box:SetText(code)
+                    verify()
+                    return true
+                end
+                return profiles:Create(name,nil,settings)
+            end)
+        end
+        if not unchanged() then verify();return end
+        if warnings=="" then nameProfile()
+        else addon.ConfirmAction(f,warnings.."\n\n"..confirmImport,L.apply,nameProfile) end
     end)
     box:SetScript("OnEscapePressed",function() f:Hide() end)
     box:SetScript("OnEnterPressed",verify)

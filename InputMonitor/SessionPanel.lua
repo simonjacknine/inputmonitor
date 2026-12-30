@@ -83,6 +83,9 @@ end
 -- A popup must not retain an archive row or a pending action once closed.
 local popupKey = "INPUTMONITOR_CONFIRM_ACTION"
 local pending
+function addon.ConfirmationFrame()
+    return pending and pending.frame
+end
 function addon.CancelConfirmation(owner)
     if pending and (not owner or pending.owner == owner) then
         local frame=pending.frame
@@ -204,7 +207,7 @@ local function createPanel(s)
     f.record=button(start,16,49,139,function()
         if s.previous then
             confirm(discard,function()
-                if not s.db.hidden then s:Reset(); s:SetRunning(true) end
+                if not addon.IsHidden(s.db) then s:Reset(); s:SetRunning(true) end
             end,newSession)
             return
         end
@@ -224,7 +227,7 @@ local function createPanel(s)
         else f:Message(#s.saved>=s.limit and full or needInput) end
     end)
     f.resumeTotals=button(resumeTotals,297,49,154,function()
-        if not s.previous or s.db.hidden then return end
+        if not s.previous or addon.IsHidden(s.db) then return end
         s.live,s.previous,s.unsaved=s.previous,nil,true
         s:SetRunning(true)
         f:ResetComparison()
@@ -276,7 +279,8 @@ local function createPanel(s)
         self.hint:SetText(message)
     end
     function f:Refresh()
-        self.status:SetText(s.db.hidden and disabled or s.running and (s.focused and focus or "|cff7ce5bb"..running.."|r") or paused)
+        local hidden=addon.IsHidden(s.db)
+        self.status:SetText(hidden and disabled or s.running and (s.focused and focus or "|cff7ce5bb"..running.."|r") or paused)
         self.record:SetText(s.previous and newSession or s.running and pause or
             (s.live.keyboard.count>0 or s.live.mouse.count>0 or s.live.controller.count>0) and resume or start)
         self.save:SetShown(not s.previous)
@@ -290,7 +294,7 @@ local function createPanel(s)
         showSide(self.left,live)
         showSide(self.right,live)
         for i,label in ipairs(self.top) do
-            local item = s:Top()[i]
+            local item = not hidden and s:Top()[i]
             label:SetText(item and ("|cff71d4ff%d ×|r  %s"):format(item.count,item.key) or "–")
         end
         if GetTime()>=(self.messageUntil or 0) then

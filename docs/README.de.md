@@ -72,7 +72,10 @@ Bei laufender Diagnose wird der Controller einmal pro Bild abgefragt. Für den n
 
 - Unter `/inputmonitor privacy` kannst du ein Profil samt Zuordnungen entfernen. Mit **Zuordnungen lösen** behältst du das Profil und entfernst nur dessen Charakter- und Spezialisierungszuordnungen. **Alle Zuordnungen löschen** gilt für alle Profile. **Alle lokalen Daten löschen** setzt nach Bestätigung auch Default zurück, leert das Sitzungsarchiv und deaktiviert die Anzeige. Mit `/inputmonitor show` aktivierst du sie wieder. Backups bleiben erhalten. Einzelheiten stehen in der [Datenschutzerklärung](DATENSCHUTZ.md).
 - Mit `/inputmonitor export` kopierst du einen Code, der mit `IM1;` beginnt. Er enthält ausgewählte Darstellungsoptionen wie Größen, Farben, Effekte und Schriften. Profilnamen, Zuordnungen, Tastenlisten, Filter, Tastennamen, Positionen, Kennungen und Eingabedaten bleiben lokal.
-- Füge den Code mit `/inputmonitor import` ein, klicke auf **Prüfen** und blättere durch die Optionen. **Profil erstellen** fragt nach einem neuen Namen. Das neue Profil wird aktiv. Es übernimmt die lokalen Eingabequellen, Anzeigeschalter, Filter und Sichtbarkeitsregeln. Für Textfelder ist der Privatsphärenmodus aktiv. Änderungen am Code erfordern eine erneute Prüfung.
+- Füge den Code mit `/inputmonitor import` ein und klicke auf **Prüfen**. Lies zuerst die hervorgehobenen Hinweise. Weitere Tasten können aufleuchten, Texte länger sichtbar bleiben und Uhrzeiten im Verlauf erscheinen. Nach **Profil erstellen** bestätigst du solche Änderungen, bevor du das neue Profil benennst und aktivierst. Änderungen am Code erfordern eine erneute Prüfung.
+- Eingabequellen, Filter und im Code fehlende Anzeigeoptionen bleiben erhalten. Für Textfelder gilt der Privatsphärenmodus. Im Modus **Name** kannst du bestätigen, dass deine lokalen Beschriftungen im neuen Profil die zugehörigen Tastenkürzel verdecken. Unbenannte Eingaben zeigen weiterhin die Taste. Der Code selbst enthält keine eigenen Beschriftungen.
+- Mit `/inputmonitor hide` oder dem Ausschalten von **InputMonitor aktivieren** pausierst du die Anzeige für alle Profile. Das gilt auch nach Spezialisierungswechsel, Kampfende und Neuladen der Oberfläche. Mit `/inputmonitor show` oder dem Aktivieren in den Einstellungen schaltest du sie wieder ein. Die Statistik startest du separat.
+- Prüfe ältere Profile nach dem Update. InputMonitor entfernt ungültige Zuordnungen und unzulässige Einstellungswerte. Bleibt in einer gespeicherten eigenen Tastenliste keine gültige Taste übrig, wird die betroffene Grafik oder Textausgabe abgeschaltet. Lege vor dem erneuten Aktivieren eine neue Liste fest.
 - Über den Knopf oben am Bildschirm pausierst du die Messung auch bei geschlossenem Statistikfenster. Der Trainer weist auf eine parallel laufende Messung hin. Ein Profilwechsel leert Heatmap und einzelne Kürzel. Mit **Summen fortsetzen** übernimmst du ungespeicherte Summen, mit **Neue Sitzung** verwirfst du sie nach Bestätigung.
 - Bei mehr als 20 gültigen Alteinträgen zeigt die Statistik die 20 neuesten an. **Bereinigen** löscht die älteren Einträge nach Bestätigung. Solange mindestens 20 gespeichert sind, sind keine weiteren Speicherungen möglich.
 
@@ -116,10 +119,10 @@ Ab Gazette 1.0.0 kannst du nach Änderungstyp filtern. Beim Wechsel zwischen Deu
 | `/inputmonitor pos mouse 400 300` | Mittelpunkt der Maus oder ihrer Gruppe auf X 400 und Y 300 setzen. |
 | `/inputmonitor reset mouse` | Nur die Mausposition zurücksetzen. Auch mit `keyboard`, `controller` und `text` möglich. |
 | `/inputmonitor lock` | Platzierung abbrechen und die vorherige Position beibehalten. |
-| `/inputmonitor show` oder `/inputmonitor hide` | Ausgewählte Anzeigen gemeinsam ein- oder ausblenden. |
+| `/inputmonitor show` oder `/inputmonitor hide` | Ab 1.6.0 die Anzeige fortsetzen oder für alle Profile pausieren. |
 | `/inputmonitor alpha 30` | Hintergrundtransparenz für Geräte und Laufschrift einstellen. Der Wert reicht von 0 (deckend) bis 100 (vollständig transparent). |
 | `/inputmonitor cursor bottomright` | Tastatur am Mauszeiger verankern. Im reinen Textmodus gilt der Befehl für die Laufschrift. Zur Auswahl stehen `bottomright`, `bottomleft`, `topright`, `topleft` und `fixed`. |
-| `/inputmonitor reset` | InputMonitor einblenden und im aktiven Profil Tastennamen, Filter, Anzeigen und Positionen zurücksetzen. |
+| `/inputmonitor reset` | Im aktiven Profil Tastennamen, Filter, Anzeigen und Positionen zurücksetzen. Ab 1.6.0 bleibt eine manuelle Pause aktiv. |
 
 ## Häufige Fragen
 
